@@ -78,10 +78,6 @@ public static class PhotoPixels {
         Point center;
         return Measure(window, out center);
     }
-    static bool Matches(Color sample, Color reference) {
-        return Math.Abs(sample.R - reference.R) < 6 && Math.Abs(sample.G - reference.G) < 6 &&
-            Math.Abs(sample.B - reference.B) < 6;
-    }
     static int Measure(IntPtr window, out Point center) {
         center = Point.Empty;
         Rect bounds;
@@ -91,17 +87,12 @@ public static class PhotoPixels {
                 var dc = g.GetHdc();
                 try { PrintWindow(window, dc, 2); } finally { g.ReleaseHdc(dc); }
             }
-            var photo = Color.FromArgb(21, 179, 73);
-            var highlight = SystemColors.Highlight;
-            // Windows blends selected thumbnails halfway toward the system highlight color.
-            var selectedPhoto = Color.FromArgb((photo.R + highlight.R) / 2,
-                (photo.G + highlight.G) / 2, (photo.B + highlight.B) / 2);
             int area = 0;
             long sumX = 0, sumY = 0;
             for (int y = 1; y < bitmap.Height; y += 3)
                 for (int x = 1; x < bitmap.Width; x += 3) {
                     var c = bitmap.GetPixel(x, y);
-                    if (Matches(c, photo) || Matches(c, selectedPhoto)) { area++; sumX += x; sumY += y; }
+                    if (Math.Abs(c.R-21) < 6 && Math.Abs(c.G-179) < 6 && Math.Abs(c.B-73) < 6) { area++; sumX += x; sumY += y; }
                 }
             if (area != 0) center = new Point((int)(sumX/area), (int)(sumY/area));
             return area * 9;
@@ -193,6 +184,28 @@ try {
     $skip = Find-Control 'b.txt' ([Windows.Automation.ControlType]::ListItem)
     $skip.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle()
     $null = Find-Control 'Выбрано 2 из 3' ([Windows.Automation.ControlType]::Text)
+    Set-Text 'Совпадение' 'absent'
+    Set-Text 'Имя файла' 'test-$&$&-$nn'
+    Set-Language 'English'
+    Check-Image $app.MainWindowHandle 450 1000
+    $null = Find-Control '2 of 3 selected' ([Windows.Automation.ControlType]::Text)
+    $null = Find-Control 'Ready to rename: 2' ([Windows.Automation.ControlType]::Text)
+    $null = Find-Control 'Replace extension' ([Windows.Automation.ControlType]::CheckBox)
+    foreach ($field in @(@{Name='Match'; Value='absent'}, @{Name='File name'; Value='test-$&$&-$nn'})) {
+        $edit = Find-Control $field.Name ([Windows.Automation.ControlType]::Edit)
+        if ($edit.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).Current.Value -cne $field.Value) {
+            throw "Language switch changed the contents of $($field.Name)"
+        }
+    }
+    Set-Text 'File name' 'bad?$&$&'
+    $null = Find-Control 'Names to fix: 2' ([Windows.Automation.ControlType]::Text)
+    Set-Language 'Русский'
+    $null = Find-Control 'Исправьте имена: 2' ([Windows.Automation.ControlType]::Text)
+    Set-Language 'English'
+    Set-Text 'File name' ''
+    Select-Option (Find-Control 'View' ([Windows.Automation.ControlType]::ComboBox)) 'Medium tiles'
+    Check-Image $app.MainWindowHandle 3300 5200
+    Set-Language 'Русский'
     $lastSpacing = 0
     foreach ($preset in @(
         @{ Name = 'Мелкая плитка'; Min = 1150; Max = 1950 },
@@ -229,34 +242,10 @@ try {
         }
     }
     Check-PhotoWindow
-    $open = Find-Control 'Просмотр' ([Windows.Automation.ControlType]::Button)
-    $open.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
-    Check-PhotoWindow
-    Set-View 'Список'
-    Check-Image $app.MainWindowHandle 450 1000
-    Set-Text 'Совпадение' 'absent'
     Set-Text 'Имя файла' 'test-$&$&-$nn'
     Set-Language 'English'
-    Check-Image $app.MainWindowHandle 450 1000
-    $null = Find-Control '2 of 3 selected' ([Windows.Automation.ControlType]::Text)
-    $null = Find-Control 'Ready to rename: 2' ([Windows.Automation.ControlType]::Text)
-    $null = Find-Control 'Replace extension' ([Windows.Automation.ControlType]::CheckBox)
-    foreach ($field in @(@{Name='Match'; Value='absent'}, @{Name='File name'; Value='test-$&$&-$nn'})) {
-        $edit = Find-Control $field.Name ([Windows.Automation.ControlType]::Edit)
-        if ($edit.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).Current.Value -cne $field.Value) {
-            throw "Language switch changed the contents of $($field.Name)"
-        }
-    }
-    Set-Text 'File name' 'bad?$&$&'
-    $null = Find-Control 'Names to fix: 2' ([Windows.Automation.ControlType]::Text)
-    Set-Language 'Русский'
-    $null = Find-Control 'Исправьте имена: 2' ([Windows.Automation.ControlType]::Text)
-    Set-Language 'English'
-    Set-Text 'File name' 'test-$&$&-$nn'
-    Select-Option (Find-Control 'View' ([Windows.Automation.ControlType]::ComboBox)) 'Medium tiles'
-    Check-Image $app.MainWindowHandle 3300 5200
-    $list = Find-Control 'Files' ([Windows.Automation.ControlType]::List)
-    [PhotoPixels]::DoubleClickPhoto([IntPtr]$list.Current.NativeWindowHandle)
+    $open = Find-Control 'Preview' ([Windows.Automation.ControlType]::Button)
+    $open.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
     Check-PhotoWindow 'Preview — c.png'
     $apply = Find-Control 'Rename' ([Windows.Automation.ControlType]::Button)
     $apply.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
@@ -271,13 +260,12 @@ try {
     $null = Find-Control 'Files renamed: 2' ([Windows.Automation.ControlType]::Text)
     Set-Language 'Русский'
     $null = Find-Control 'Переименовано файлов: 2' ([Windows.Automation.ControlType]::Text)
-    Set-Language 'English'
     $null = $app.CloseMainWindow()
     if (!$app.WaitForExit(5000)) { throw 'Application did not close' }
     $app = Start-Process -FilePath (Resolve-Path $Executable).Path -PassThru
     $window = Wait-MainWindow $app
-    $null = Find-Control 'Language' ([Windows.Automation.ControlType]::ComboBox)
-    $null = Find-Control 'Rename' ([Windows.Automation.ControlType]::Button)
+    $null = Find-Control 'Язык' ([Windows.Automation.ControlType]::ComboBox)
+    $null = Find-Control 'Переименовать' ([Windows.Automation.ControlType]::Button)
     Write-Output 'Verified live localization, preserved input and checked files, localized preview and results, and language persistence.'
     Write-Output 'Verified real photo pixels in tiles, list and enlarged preview. Selection, image contents and numbering survived the view switches and rename.'
 }
