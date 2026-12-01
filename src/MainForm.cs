@@ -41,12 +41,18 @@ internal sealed class MainForm : Form
         toolbar.Controls.Add(ButtonFor("Добавить файлы…", ChooseFiles));
         toolbar.Controls.Add(Caption("Или перетащите папку и файлы в окно"));
         toolbar.Controls.Add(Caption("Вид"));
-        var listMode = new RadioButton { Text = "Список", AutoSize = true, Anchor = AnchorStyles.Left };
-        var tileMode = new RadioButton { Text = "Плитка", AutoSize = true, Anchor = AnchorStyles.Left, Checked = true };
-        toolbar.Controls.Add(listMode);
-        toolbar.Controls.Add(tileMode);
-        listMode.CheckedChanged += (_, _) => { if (listMode.Checked) SetView(View.Details); };
-        tileMode.CheckedChanged += (_, _) => { if (tileMode.Checked) SetView(View.LargeIcon); };
+        var viewPicker = new ComboBox
+        {
+            DropDownStyle = ComboBoxStyle.DropDownList, AccessibleName = "Вид",
+            Anchor = AnchorStyles.Left, Width = 152
+        };
+        viewPicker.Items.AddRange(filesView.Modes);
+        viewPicker.SelectedIndex = 0;
+        viewPicker.SelectedIndexChanged += (_, _) =>
+        {
+            if (viewPicker.SelectedItem is PhotoFileList.DisplayMode mode) SetView(mode);
+        };
+        toolbar.Controls.Add(viewPicker);
         layout.Controls.Add(toolbar, 0, 0);
 
         filesView.Columns.Add("Текущее имя");
@@ -177,13 +183,11 @@ internal sealed class MainForm : Form
         });
     }
 
-    private void SetView(View view)
+    private void SetView(PhotoFileList.DisplayMode mode)
     {
-        if (filesView.View == view) return;
         UpdateList(() =>
         {
-            filesView.View = view;
-            filesView.ArrangeTiles();
+            filesView.SetDisplayMode(mode);
             ResizeColumns();
             filesView.FocusedItem?.EnsureVisible();
         });

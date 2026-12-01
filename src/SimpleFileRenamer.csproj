@@ -16,7 +16,7 @@
     <AssemblyName>Simple-File-Renamer</AssemblyName>
     <Product>Simple File Renamer</Product>
     <ApplicationIcon>Assets/App.ico</ApplicationIcon>
-    <Version>1.1.2-preview.1</Version>
+    <Version>1.2.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="$(ApplicationIcon)" LogicalName="SimpleFileRenamer.App.ico" />

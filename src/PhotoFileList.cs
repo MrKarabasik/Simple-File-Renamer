@@ -5,10 +5,24 @@ namespace SimpleFileRenamer;
 
 internal sealed class PhotoFileList : ListView
 {
-    // Two native image lists share slot numbers, so changing view keeps every ListViewItem.
+    internal sealed class DisplayMode(string name, Size thumbnailSize, int tileWidth = 0)
+    {
+        internal readonly ImageList Thumbnails = new() { ColorDepth = ColorDepth.Depth32Bit, ImageSize = thumbnailSize };
+        internal int TileWidth { get; } = tileWidth;
+        public override string ToString() => name;
+    }
+
+    // All modes share the same item indices and cache slots. Decode a visible photo once at the largest size.
     private const int CacheCapacity = 144;
-    private readonly ImageList small = new() { ColorDepth = ColorDepth.Depth32Bit, ImageSize = new(36, 32) };
-    private readonly ImageList large = new() { ColorDepth = ColorDepth.Depth32Bit, ImageSize = new(154, 104) };
+    internal DisplayMode[] Modes { get; } =
+    [
+        new("Огромная плитка", new(154, 104), 184),
+        new("Крупная плитка", new(112, 76), 144),
+        new("Обычная плитка", new(80, 54), 112),
+        new("Мелкая плитка", new(48, 32), 84),
+        new("Список", new(36, 32))
+    ];
+    private DisplayMode activeMode;
     private readonly Dictionary<ListViewItem, long> cached = [];
     private readonly HashSet<ListViewItem> unavailable = [];
     private readonly HashSet<ListViewItem> queued = [];
@@ -32,11 +46,10 @@ internal sealed class PhotoFileList : ListView
         DrawColumnHeader += (_, e) => e.DrawDefault = true;
         DrawSubItem += (_, e) => e.DrawDefault = true;
         DrawItem += (_, e) => { e.DrawDefault = true; RequestImage(e.Item); };
-        InitImages(small);
-        InitImages(large);
-        SmallImageList = small;
-        LargeImageList = large;
-        View = View.LargeIcon;
+        foreach (var mode in Modes) InitImages(mode.Thumbnails);
+        SmallImageList = Modes[^1].Thumbnails;
+        activeMode = Modes[0];
+        SetDisplayMode(activeMode);
     }
 
     private static void InitImages(ImageList list)
@@ -74,7 +87,7 @@ internal sealed class PhotoFileList : ListView
                 if (item.ListView != this || !ClientRectangle.IntersectsWith(item.Bounds))
                 { queued.Remove(item); continue; }
                 string path = (string)item.Tag!;
-                Size size = large.ImageSize;
+                Size size = Modes[0].Thumbnails.ImageSize;
                 using var photo = await Task.Run(() => PhotoPreview.Read(path, size));
                 queued.Remove(item);
                 if (IsDisposed || Disposing) return;
@@ -82,7 +95,7 @@ internal sealed class PhotoFileList : ListView
                 if ((string)item.Tag! != path) { Invalidate(item.Bounds); continue; }
                 if (photo is null) { unavailable.Add(item); continue; }
                 if (!ClientRectangle.IntersectsWith(item.Bounds)) continue;
-                int slot = small.Images.Count;
+                int slot = cached.Count + 1;
                 if (cached.Count == CacheCapacity)
                 {
                     var oldest = cached.MinBy(pair => pair.Value).Key;
@@ -90,8 +103,7 @@ internal sealed class PhotoFileList : ListView
                     cached.Remove(oldest);
                     oldest.ImageIndex = 0;
                 }
-                StoreImage(small, slot, photo);
-                StoreImage(large, slot, photo);
+                foreach (var mode in Modes) StoreImage(mode.Thumbnails, slot, photo);
                 cached[item] = ++clock;
                 item.ImageIndex = slot;
             }
@@ -121,21 +133,35 @@ internal sealed class PhotoFileList : ListView
         queued.Clear();
         cached.Clear();
         unavailable.Clear();
-        small.Images.Clear();
-        large.Images.Clear();
-        InitImages(small);
-        InitImages(large);
+        foreach (var mode in Modes)
+        {
+            mode.Thumbnails.Images.Clear();
+            InitImages(mode.Thumbnails);
+        }
     }
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern IntPtr SendMessage(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam);
 
+    internal void SetDisplayMode(DisplayMode mode)
+    {
+        activeMode = mode;
+        if (mode.TileWidth == 0) View = View.Details;
+        else
+        {
+            LargeImageList = mode.Thumbnails;
+            View = View.LargeIcon;
+            ArrangeTiles();
+        }
+    }
+
     internal void ArrangeTiles()
     {
         if (!IsHandleCreated || View != View.LargeIcon) return;
         const int SetIconSpacing = 0x1035;
-        int w = Math.Max(large.ImageSize.Width + 22, LogicalToDeviceUnits(184));
-        int h = large.ImageSize.Height + Font.Height * 3 + LogicalToDeviceUnits(14);
+        Size thumbnail = activeMode.Thumbnails.ImageSize;
+        int w = Math.Max(thumbnail.Width + 22, LogicalToDeviceUnits(activeMode.TileWidth));
+        int h = thumbnail.Height + Font.Height * 3 + LogicalToDeviceUnits(14);
         SendMessage(Handle, SetIconSpacing, IntPtr.Zero, (IntPtr)((h << 16) | w));
     }
 
@@ -168,6 +194,7 @@ internal sealed class PhotoFileList : ListView
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
-        if (disposing) { small.Dispose(); large.Dispose(); }
+        if (disposing)
+            foreach (var mode in Modes) mode.Thumbnails.Dispose();
     }
 }

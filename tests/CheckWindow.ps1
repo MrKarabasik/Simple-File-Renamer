@@ -147,8 +147,14 @@ try {
         $control.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue($Text)
     }
     function Set-View([string]$Name) {
-        $control = Find-Control $Name ([Windows.Automation.ControlType]::RadioButton)
-        $control.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
+        $picker = Find-Control 'Вид' ([Windows.Automation.ControlType]::ComboBox)
+        $menu = $picker.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern)
+        $menu.Expand()
+        $option = Find-Control $Name ([Windows.Automation.ControlType]::ListItem)
+        $option.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
+        if ($menu.Current.ExpandCollapseState -eq [Windows.Automation.ExpandCollapseState]::Expanded) {
+            $menu.Collapse()
+        }
     }
     function Check-Image([IntPtr]$Handle, [int]$MinArea, [int]$MaxArea) {
         $deadline = [DateTime]::UtcNow.AddSeconds(12)
@@ -159,14 +165,27 @@ try {
         } while ([DateTime]::UtcNow -lt $deadline)
         throw "Expected visible photo area between $MinArea and $MaxArea pixels, found $area"
     }
-    Check-Image $app.MainWindowHandle 3200 160000
+    Check-Image $app.MainWindowHandle 13000 19000
     Set-View 'Список'
-    Check-Image $app.MainWindowHandle 320 3000
+    Check-Image $app.MainWindowHandle 450 1000
     $skip = Find-Control 'b.txt' ([Windows.Automation.ControlType]::ListItem)
     $skip.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle()
     $null = Find-Control 'Выбрано 2 из 3' ([Windows.Automation.ControlType]::Text)
-    Set-View 'Плитка'
-    Check-Image $app.MainWindowHandle 3200 160000
+    $lastSpacing = 0
+    foreach ($preset in @(
+        @{ Name = 'Мелкая плитка'; Min = 1150; Max = 1950 },
+        @{ Name = 'Обычная плитка'; Min = 3300; Max = 5200 },
+        @{ Name = 'Крупная плитка'; Min = 6500; Max = 10000 },
+        @{ Name = 'Огромная плитка'; Min = 13000; Max = 19000 }
+    )) {
+        Set-View $preset.Name
+        Check-Image $app.MainWindowHandle $preset.Min $preset.Max
+        $firstTile = Find-Control 'a.txt' ([Windows.Automation.ControlType]::ListItem)
+        $nextTile = Find-Control 'b.txt' ([Windows.Automation.ControlType]::ListItem)
+        $spacing = $nextTile.Current.BoundingRectangle.Left - $firstTile.Current.BoundingRectangle.Left
+        if ($spacing -le $lastSpacing) { throw "Tile spacing did not increase for $($preset.Name): $spacing" }
+        $lastSpacing = $spacing
+    }
     $null = Find-Control 'Выбрано 2 из 3' ([Windows.Automation.ControlType]::Text)
     $list = Find-Control 'Файлы' ([Windows.Automation.ControlType]::List)
     [PhotoPixels]::DoubleClickPhoto([IntPtr]$list.Current.NativeWindowHandle)
