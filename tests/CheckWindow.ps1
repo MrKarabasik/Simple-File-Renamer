@@ -224,6 +224,10 @@ try {
     $open.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
     Check-PhotoWindow
     Set-View 'Список'
+    # Windows tints the highlighted photo. Highlight a text file before measuring the thumbnail's source color.
+    $textFile = Find-Control 'a.txt' ([Windows.Automation.ControlType]::ListItem)
+    $textFile.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    Check-Image $app.MainWindowHandle 450 1000
     Set-Text 'Совпадение' 'absent'
     Set-Text 'Имя файла' 'test-$&$&-$nn'
     Set-Language 'English'
