@@ -172,7 +172,7 @@ internal sealed class MainForm : Form
         // Let accessibility clients finish invoking the button before entering the modal loop.
         BeginInvoke(() =>
         {
-            using var window = new PhotoWindow(path) { Icon = this.Icon };
+            using var window = new PhotoWindow(path);
             window.ShowDialog(this);
         });
     }

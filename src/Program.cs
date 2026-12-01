@@ -6,8 +6,6 @@ internal static class Program
     static void Main(string[] args)
     {
         ApplicationConfiguration.Initialize();
-        using var icon = new Icon(typeof(Program), "App.ico");
-        using var window = new MainForm(args) { Icon = icon };
-        Application.Run(window);
+        Application.Run(new MainForm(args));
     }
 }
