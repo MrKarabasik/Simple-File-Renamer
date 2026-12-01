@@ -34,7 +34,24 @@ public static class PhotoPixels {
         }, IntPtr.Zero);
         return windows;
     }
+    [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int message, IntPtr wp, IntPtr lp);
+    public static void ClickPhoto(IntPtr list, bool twice) {
+        Point center;
+        if (Measure(list, out center) == 0) throw new Exception("Photo is missing from the list");
+        var position = (IntPtr)((center.Y << 16) | center.X);
+        SendMessage(list, 0x0201, (IntPtr)1, position); // WM_LBUTTONDOWN
+        SendMessage(list, 0x0202, IntPtr.Zero, position);
+        if (twice) {
+            SendMessage(list, 0x0203, (IntPtr)1, position); // WM_LBUTTONDBLCLK
+            PostMessage(list, 0x0202, IntPtr.Zero, position);
+        }
+    }
     public static int Count(IntPtr window) {
+        Point center;
+        return Measure(window, out center);
+    }
+    static int Measure(IntPtr window, out Point center) {
+        center = Point.Empty;
         Rect bounds;
         if (!GetWindowRect(window, out bounds)) return 0;
         using (var bitmap = new Bitmap(bounds.Right - bounds.Left, bounds.Bottom - bounds.Top)) {
@@ -43,12 +60,14 @@ public static class PhotoPixels {
                 try { PrintWindow(window, dc, 2); } finally { g.ReleaseHdc(dc); }
             }
             int area = 0;
+            long sumX = 0, sumY = 0;
             for (int y = 1; y < bitmap.Height; y += 3)
                 for (int x = 1; x < bitmap.Width; x += 3) {
                     var c = bitmap.GetPixel(x, y);
-                    if (Math.Abs(c.R-21) < 6 && Math.Abs(c.G-179) < 6 && Math.Abs(c.B-73) < 6) area += 9;
+                    if (Math.Abs(c.R-21) < 6 && Math.Abs(c.G-179) < 6 && Math.Abs(c.B-73) < 6) { area++; sumX += x; sumY += y; }
                 }
-            return area;
+            if (area != 0) center = new Point((int)(sumX/area), (int)(sumY/area));
+            return area * 9;
         }
     }
 }
@@ -119,11 +138,8 @@ try {
     Set-View 'Плитка'
     Check-Image $app.MainWindowHandle 3200 160000
     $null = Find-Control 'Выбрано 2 из 3' ([Windows.Automation.ControlType]::Text)
-    $photo = Find-Control 'c.png' ([Windows.Automation.ControlType]::ListItem)
-    $photo.SetFocus()
-    $photo.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
-    $open = Find-Control 'Просмотр' ([Windows.Automation.ControlType]::Button)
-    $open.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+    $list = Find-Control 'Файлы' ([Windows.Automation.ControlType]::List)
+    [PhotoPixels]::ClickPhoto([IntPtr]$list.Current.NativeWindowHandle, $true)
     $until = [DateTime]::UtcNow.AddSeconds(12)
     do {
         $windows = [PhotoPixels]::Windows($app.Id)

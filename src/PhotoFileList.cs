@@ -144,7 +144,7 @@ internal sealed class PhotoFileList : ListView
         const int LeftDoubleClick = 0x0203;
         if (m.Msg == LeftDoubleClick)
         {
-            var hit = HitTest(PointToClient(MousePosition));
+            var hit = HitTest(new Point(unchecked((int)m.LParam.ToInt64())));
             if (hit.Item != null && !hit.Location.HasFlag(ListViewHitTestLocations.StateImage))
             {
                 PreviewRequested?.Invoke(hit.Item);
