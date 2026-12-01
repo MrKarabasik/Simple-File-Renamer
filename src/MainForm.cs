@@ -161,14 +161,19 @@ internal sealed class MainForm : Form
 
     private void ShowPhoto()
     {
-        var item = filesView.FocusedItem ?? filesView.SelectedItems.Cast<ListViewItem>().FirstOrDefault();
+        var item = filesView.SelectedItems.Cast<ListViewItem>().FirstOrDefault() ?? filesView.FocusedItem;
         if (item is null)
         {
             result.Text = "Выделите файл для просмотра.";
             return;
         }
-        using var window = new PhotoWindow((string)item.Tag!);
-        window.ShowDialog(this);
+        string path = (string)item.Tag!;
+        // Let accessibility clients finish invoking the button before entering the modal loop.
+        BeginInvoke(() =>
+        {
+            using var window = new PhotoWindow(path);
+            window.ShowDialog(this);
+        });
     }
 
     private void SetView(View view)

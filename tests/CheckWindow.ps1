@@ -66,6 +66,10 @@ try {
         $deadline = [DateTime]::UtcNow.AddSeconds(10)
         do {
             $element = $window.FindFirst([Windows.Automation.TreeScope]::Descendants, $condition)
+            if ($null -eq $element -and $Type -eq [Windows.Automation.ControlType]::Window) {
+                $element = [Windows.Automation.AutomationElement]::RootElement.FindFirst(
+                    [Windows.Automation.TreeScope]::Children, $condition)
+            }
             if ($null -ne $element) { return $element }
             Start-Sleep -Milliseconds 100
         } while ([DateTime]::UtcNow -lt $deadline)
@@ -83,7 +87,7 @@ try {
         $deadline = [DateTime]::UtcNow.AddSeconds(12)
         do {
             $area = [PhotoPixels]::Count($Handle)
-            if ($area -ge $MinArea -and $area -le $MaxArea) { return }
+            if ($area -ge $MinArea -and $area -le $MaxArea) { Write-Host "Photo visible ($area sampled pixels)"; return }
             Start-Sleep -Milliseconds 180
         } while ([DateTime]::UtcNow -lt $deadline)
         throw "Expected visible photo area between $MinArea and $MaxArea pixels, found $area"
