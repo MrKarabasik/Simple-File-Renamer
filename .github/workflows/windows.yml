@@ -24,3 +24,23 @@ jobs:
           name: Simple-File-Renamer-win-x64
           path: dist/Simple-File-Renamer.exe
           if-no-files-found: error
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          name: Simple-File-Renamer-win-x64
+          path: dist
+      - name: Publish the tested EXE
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$RELEASE_TAG" dist/Simple-File-Renamer.exe \
+            --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Simple File Renamer $RELEASE_TAG" \
+            --notes "Скачайте Simple-File-Renamer.exe для Windows 10/11 x64. Установка не требуется."
