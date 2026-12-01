@@ -15,7 +15,7 @@ internal sealed class PhotoFileList : ListView
     private readonly Queue<ListViewItem> pending = [];
     private long clock;
     private bool loading;
-    internal event Action? PreviewRequested;
+    internal event Action<ListViewItem>? PreviewRequested;
 
     internal PhotoFileList()
     {
@@ -147,7 +147,7 @@ internal sealed class PhotoFileList : ListView
             var hit = HitTest(PointToClient(MousePosition));
             if (hit.Item != null && !hit.Location.HasFlag(ListViewHitTestLocations.StateImage))
             {
-                BeginInvoke(() => PreviewRequested?.Invoke());
+                PreviewRequested?.Invoke(hit.Item);
                 return;
             }
         }
@@ -159,7 +159,7 @@ internal sealed class PhotoFileList : ListView
         if (e.KeyCode == Keys.Enter)
         {
             e.SuppressKeyPress = true;
-            PreviewRequested?.Invoke();
+            if (FocusedItem is { } item) PreviewRequested?.Invoke(item);
         }
         else base.OnKeyDown(e);
     }

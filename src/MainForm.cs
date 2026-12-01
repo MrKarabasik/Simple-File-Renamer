@@ -61,7 +61,7 @@ internal sealed class MainForm : Form
         selection.Controls.Add(ButtonFor("Выбрать все", () => SetChecked(true)));
         selection.Controls.Add(ButtonFor("Снять выбор", () => SetChecked(false)));
         selection.Controls.Add(ButtonFor("Очистить список", ClearFiles));
-        var showPhoto = ButtonFor("Просмотр", ShowPhoto);
+        var showPhoto = ButtonFor("Просмотр", () => ShowPhoto(null));
         help.SetToolTip(showPhoto, "Открыть выделенный файл. Двойной щелчок или Enter.");
         selection.Controls.Add(showPhoto);
         selection.Controls.Add(summary);
@@ -159,9 +159,10 @@ internal sealed class MainForm : Form
         return button;
     }
 
-    private void ShowPhoto()
+    private void ShowPhoto(ListViewItem? item)
     {
-        var item = filesView.SelectedItems.Cast<ListViewItem>().FirstOrDefault() ?? filesView.FocusedItem;
+        if (item is null && filesView.FocusedItem is { Selected: true } focused) item = focused;
+        item ??= filesView.SelectedItems.Cast<ListViewItem>().FirstOrDefault() ?? filesView.FocusedItem;
         if (item is null)
         {
             result.Text = "Выделите файл для просмотра.";

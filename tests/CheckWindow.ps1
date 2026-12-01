@@ -8,10 +8,32 @@ Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
 using System;
 using System.Drawing;
 using System.Runtime.InteropServices;
+using System.Text;
+using System.Collections.Generic;
 public static class PhotoPixels {
     [StructLayout(LayoutKind.Sequential)] struct Rect { public int Left, Top, Right, Bottom; }
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window, out Rect rect);
     [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr window, IntPtr dc, uint flags);
+    delegate bool WindowVisitor(IntPtr hwnd, IntPtr param);
+    [DllImport("user32.dll")] static extern bool EnumWindows(WindowVisitor visitor, IntPtr param);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr handle, out int pid);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr handle, StringBuilder text, int length);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
+    [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hwnd, int message, IntPtr wp, IntPtr lp);
+    public static Dictionary<string, IntPtr> Windows(int pid) {
+        var windows = new Dictionary<string, IntPtr>();
+        EnumWindows(delegate(IntPtr h, IntPtr p) {
+            int owner;
+            GetWindowThreadProcessId(h, out owner);
+            if (owner == pid && IsWindowVisible(h)) {
+                var title = new StringBuilder(500);
+                GetWindowText(h, title, title.Capacity);
+                windows[title.ToString()] = h;
+            }
+            return true;
+        }, IntPtr.Zero);
+        return windows;
+    }
     public static int Count(IntPtr window) {
         Rect bounds;
         if (!GetWindowRect(window, out bounds)) return 0;
@@ -66,10 +88,6 @@ try {
         $deadline = [DateTime]::UtcNow.AddSeconds(10)
         do {
             $element = $window.FindFirst([Windows.Automation.TreeScope]::Descendants, $condition)
-            if ($null -eq $element -and $Type -eq [Windows.Automation.ControlType]::Window) {
-                $element = [Windows.Automation.AutomationElement]::RootElement.FindFirst(
-                    [Windows.Automation.TreeScope]::Children, $condition)
-            }
             if ($null -ne $element) { return $element }
             Start-Sleep -Milliseconds 100
         } while ([DateTime]::UtcNow -lt $deadline)
@@ -102,12 +120,24 @@ try {
     Check-Image $app.MainWindowHandle 3200 160000
     $null = Find-Control 'Выбрано 2 из 3' ([Windows.Automation.ControlType]::Text)
     $photo = Find-Control 'c.png' ([Windows.Automation.ControlType]::ListItem)
+    $photo.SetFocus()
     $photo.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
     $open = Find-Control 'Просмотр' ([Windows.Automation.ControlType]::Button)
     $open.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
-    $dialog = Find-Control 'Просмотр — c.png' ([Windows.Automation.ControlType]::Window)
-    Check-Image ([IntPtr]$dialog.Current.NativeWindowHandle) 30000 8000000
-    $dialog.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close()
+    $until = [DateTime]::UtcNow.AddSeconds(12)
+    do {
+        $windows = [PhotoPixels]::Windows($app.Id)
+        $dialog = $windows['Просмотр — c.png']
+        if ($dialog) { break }
+        Start-Sleep -Milliseconds 150
+    } while ([DateTime]::UtcNow -lt $until)
+    if (!$dialog) { throw "Photo window missing. Open windows: $($windows.Keys -join ', ')" }
+    Check-Image $dialog 30000 8000000
+    $null = [PhotoPixels]::PostMessage($dialog, 0x10, [IntPtr]::Zero, [IntPtr]::Zero)
+    $until = [DateTime]::UtcNow.AddSeconds(5)
+    while ([PhotoPixels]::Windows($app.Id).ContainsKey('Просмотр — c.png') -and [DateTime]::UtcNow -lt $until) {
+        Start-Sleep -Milliseconds 100
+    }
     Set-Text 'Совпадение' 'absent'
     Set-Text 'Имя файла' 'test-$&$&-$nn'
     $apply = Find-Control 'Переименовать' ([Windows.Automation.ControlType]::Button)
