@@ -148,9 +148,12 @@ try {
     function Find-Control([string]$Name, $Type, $Property = [Windows.Automation.AutomationElement]::NameProperty) {
         $byName = New-Object Windows.Automation.PropertyCondition(
             $Property, $Name)
-        $byType = New-Object Windows.Automation.PropertyCondition(
-            [Windows.Automation.AutomationElement]::ControlTypeProperty, $Type)
-        $condition = New-Object Windows.Automation.AndCondition($byName, $byType)
+        $condition = $byName
+        if ($Type) {
+            $byType = New-Object Windows.Automation.PropertyCondition(
+                [Windows.Automation.AutomationElement]::ControlTypeProperty, $Type)
+            $condition = New-Object Windows.Automation.AndCondition($byName, $byType)
+        }
         $deadline = [DateTime]::UtcNow.AddSeconds(10)
         do {
             $element = $window.FindFirst([Windows.Automation.TreeScope]::Descendants, $condition)
@@ -201,7 +204,7 @@ try {
     Set-View 'Список'
     Check-Image $app.MainWindowHandle 450 1000
     $header = Check-Header 'On'
-    $fileList = Find-Control 'Файлы' ([Windows.Automation.ControlType]::List)
+    $fileList = Find-Control 'Файлы'
     function Click-Header {
         [PhotoPixels]::ClickHeaderCheckbox([IntPtr]$fileList.Current.NativeWindowHandle, [IntPtr]$header.Current.NativeWindowHandle)
     }
