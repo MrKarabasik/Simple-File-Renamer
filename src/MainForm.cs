@@ -8,12 +8,7 @@ internal sealed class MainForm : Form
     private readonly TextBox template = new() { Dock = DockStyle.Fill, PlaceholderText = "Новое имя или шаблон" };
     private readonly CheckBox extension = new() { Text = "Замена расширения", AutoSize = true, Anchor = AnchorStyles.Left };
     private readonly NumericUpDown start = new() { Minimum = 0, Maximum = int.MaxValue, Value = 1, Width = 108 };
-    private readonly ListView filesView = new()
-    {
-        Dock = DockStyle.Fill, View = View.Details, CheckBoxes = true, FullRowSelect = true,
-        HideSelection = false, ShowItemToolTips = true, HeaderStyle = ColumnHeaderStyle.Nonclickable,
-        BorderStyle = BorderStyle.FixedSingle, UseCompatibleStateImageBehavior = false
-    };
+    private readonly PhotoFileList filesView = new();
     private readonly Label summary = new() { AutoSize = true, Anchor = AnchorStyles.Left };
     private readonly Label result = new() { AutoSize = true, Anchor = AnchorStyles.Left };
     private readonly ToolTip help = new();
@@ -45,6 +40,13 @@ internal sealed class MainForm : Form
         toolbar.Controls.Add(ButtonFor("Выбрать папку…", ChooseFolder));
         toolbar.Controls.Add(ButtonFor("Добавить файлы…", ChooseFiles));
         toolbar.Controls.Add(Caption("Или перетащите папку и файлы в окно"));
+        toolbar.Controls.Add(Caption("Вид"));
+        var listMode = new RadioButton { Text = "Список", AutoSize = true, Anchor = AnchorStyles.Left };
+        var tileMode = new RadioButton { Text = "Плитка", AutoSize = true, Anchor = AnchorStyles.Left, Checked = true };
+        toolbar.Controls.Add(listMode);
+        toolbar.Controls.Add(tileMode);
+        listMode.CheckedChanged += (_, _) => { if (listMode.Checked) SetView(View.Details); };
+        tileMode.CheckedChanged += (_, _) => { if (tileMode.Checked) SetView(View.LargeIcon); };
         layout.Controls.Add(toolbar, 0, 0);
 
         filesView.Columns.Add("Текущее имя");
@@ -52,12 +54,16 @@ internal sealed class MainForm : Form
         filesView.Columns.Add("Состояние");
         filesView.SizeChanged += (_, _) => ResizeColumns();
         filesView.ItemChecked += (_, _) => { if (!updating) RefreshPreview(); };
+        filesView.PreviewRequested += ShowPhoto;
         layout.Controls.Add(filesView, 0, 1);
 
         var selection = Flow();
         selection.Controls.Add(ButtonFor("Выбрать все", () => SetChecked(true)));
         selection.Controls.Add(ButtonFor("Снять выбор", () => SetChecked(false)));
         selection.Controls.Add(ButtonFor("Очистить список", ClearFiles));
+        var showPhoto = ButtonFor("Просмотр", ShowPhoto);
+        help.SetToolTip(showPhoto, "Открыть выделенный файл. Двойной щелчок или Enter.");
+        selection.Controls.Add(showPhoto);
         selection.Controls.Add(summary);
         layout.Controls.Add(selection, 0, 2);
 
@@ -118,6 +124,7 @@ internal sealed class MainForm : Form
         };
         Shown += (_, _) =>
         {
+            filesView.ArrangeTiles();
             ResizeColumns();
             if (initialPaths.Length != 0) LoadPaths(initialPaths, replace: false);
             else RefreshPreview();
@@ -152,9 +159,33 @@ internal sealed class MainForm : Form
         return button;
     }
 
+    private void ShowPhoto()
+    {
+        var item = filesView.FocusedItem ?? filesView.SelectedItems.Cast<ListViewItem>().FirstOrDefault();
+        if (item is null)
+        {
+            result.Text = "Выделите файл для просмотра.";
+            return;
+        }
+        using var window = new PhotoWindow((string)item.Tag!);
+        window.ShowDialog(this);
+    }
+
+    private void SetView(View view)
+    {
+        if (filesView.View == view) return;
+        UpdateList(() =>
+        {
+            filesView.View = view;
+            filesView.ArrangeTiles();
+            ResizeColumns();
+            filesView.FocusedItem?.EnsureVisible();
+        });
+    }
+
     private void ResizeColumns()
     {
-        if (filesView.Columns.Count != 3) return;
+        if (filesView.View != View.Details || filesView.Columns.Count != 3) return;
         int available = Math.Max(300, filesView.ClientSize.Width - SystemInformation.VerticalScrollBarWidth - 4);
         filesView.Columns[0].Width = available * 37 / 100;
         filesView.Columns[1].Width = available * 37 / 100;
@@ -181,14 +212,14 @@ internal sealed class MainForm : Form
         {
             if (replace && (files.Count > 0 || errors.Count == 0))
             {
-                filesView.Items.Clear();
+                filesView.ClearFiles();
                 loaded.Clear();
             }
             foreach (string path in files)
             {
                 if (!loaded.Add(path)) continue;
                 filesView.Items.Add(new ListViewItem([Path.GetFileName(path), "", ""])
-                    { Tag = path, Checked = true, ToolTipText = path });
+                    { Tag = path, Checked = true, ToolTipText = path, ImageIndex = 0 });
             }
         });
         if (errors.Count != 0)
@@ -196,7 +227,7 @@ internal sealed class MainForm : Form
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
     }
 
-    private void ClearFiles() => UpdateList(() => { filesView.Items.Clear(); loaded.Clear(); });
+    private void ClearFiles() => UpdateList(() => { filesView.ClearFiles(); loaded.Clear(); });
 
     private void SetChecked(bool value) => UpdateList(() =>
     {
@@ -242,6 +273,17 @@ internal sealed class MainForm : Form
                     RowState.Unchanged => "Без изменений",
                     _ => "К переименованию"
                 };
+                string original = Path.GetFileName(row.Source);
+                string? detail = row.State switch
+                {
+                    RowState.Rename => "→ " + Path.GetFileName(row.Target),
+                    RowState.Invalid => row.Error,
+                    _ => null
+                };
+                string caption = filesView.View == View.LargeIcon && detail != null
+                    ? original + Environment.NewLine + detail : original;
+                if (item.Text != caption) item.Text = caption;
+                item.ToolTipText = detail is null ? row.Source : row.Source + Environment.NewLine + detail;
                 item.ForeColor = row.State == RowState.Invalid ? Color.Firebrick : SystemColors.WindowText;
             }
         }
