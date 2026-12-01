@@ -35,24 +35,34 @@ public static class PhotoPixels {
         return windows;
     }
     [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int message, IntPtr wp, IntPtr lp);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
+    static extern IntPtr LoadImage(IntPtr module, string file, uint type, int width, int height, uint flags);
+    [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr icon);
     public static void CheckWindowIcon(IntPtr window, string iconPath) {
         var handle = SendMessage(window, 0x7F, (IntPtr)1, IntPtr.Zero); // WM_GETICON, ICON_BIG
         if (handle == IntPtr.Zero) throw new Exception("Window has no application icon");
-        using (var actual = Icon.FromHandle(handle))
-        using (var expected = new Icon(iconPath, actual.Size))
-        using (var frame = actual.ToBitmap())
-        using (var reference = expected.ToBitmap()) {
-            int difference = 0;
-            for (int y = 0; y < frame.Height; y++)
-                for (int x = 0; x < frame.Width; x++) {
-                    var a = frame.GetPixel(x, y);
-                    var b = reference.GetPixel(x, y);
-                    difference += Math.Abs(a.A - b.A);
-                    if (a.A > 127 && b.A > 127)
-                        difference += Math.Abs(a.R-b.R) + Math.Abs(a.G-b.G) + Math.Abs(a.B-b.B);
+        using (var actual = Icon.FromHandle(handle)) {
+            // Use the Windows ICO loader: Windows PowerShell's .NET Framework cannot decode every PNG-backed ICO.
+            var source = LoadImage(IntPtr.Zero, iconPath, 1, actual.Width, actual.Height, 0x10); // IMAGE_ICON, LR_LOADFROMFILE
+            if (source == IntPtr.Zero) throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+            try {
+                using (var expected = Icon.FromHandle(source))
+                using (var frame = actual.ToBitmap())
+                using (var reference = expected.ToBitmap()) {
+                    if (frame.Size != reference.Size) throw new Exception("Window icon size mismatch");
+                    long difference = 0;
+                    for (int y = 0; y < frame.Height; y++)
+                        for (int x = 0; x < frame.Width; x++) {
+                            var a = frame.GetPixel(x, y);
+                            var b = reference.GetPixel(x, y);
+                            difference += Math.Abs(a.A - b.A);
+                            if (a.A > 127 && b.A > 127)
+                                difference += Math.Abs(a.R-b.R) + Math.Abs(a.G-b.G) + Math.Abs(a.B-b.B);
+                        }
+                    if (difference > frame.Width * frame.Height * 12)
+                        throw new Exception("Displayed window icon does not match the application artwork");
                 }
-            if (difference > frame.Width * frame.Height * 12)
-                throw new Exception("Displayed window icon does not match the application artwork");
+            } finally { DestroyIcon(source); }
         }
     }
     public static void DoubleClickPhoto(IntPtr list) {
