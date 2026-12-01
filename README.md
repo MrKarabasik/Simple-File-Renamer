@@ -1,38 +1,55 @@
 # Simple File Renamer
 
-[Скачать Simple-File-Renamer.exe для Windows x64](https://github.com/MrKarabasik/Simple-File-Renamer/releases/latest/download/Simple-File-Renamer.exe)
+A portable batch file renamer for Windows 10 and 11 (x64). Preview the new names and photo thumbnails before applying a change.
 
-Переносимая программа для группового переименования файлов в Windows 10/11 x64. Запустите `Simple-File-Renamer.exe`, выберите папку или перетащите файлы из Проводника. При выборе папки список заменяется. Перетаскивание и кнопка «Добавить файлы» дополняют список. Вложенные папки пропускаются.
+[Download the latest Windows release](https://github.com/MrKarabasik/Simple-File-Renamer/releases/latest)
 
-В выпадающем меню «Вид» можно выбрать «Огромная плитка», «Крупная плитка», «Обычная плитка», «Мелкая плитка» или «Список». По умолчанию используется огромная плитка. В списке видны компактные миниатюры и столбцы с именами. Выбор файлов и порядок нумерации сохраняются при переключении. Двойной щелчок по фотографии открывает увеличенный просмотр. С клавиатуры используйте Enter для просмотра выделенного файла и Esc для закрытия. Для JPEG, PNG, GIF, BMP и TIFF используются кодеки Windows. Для HEIC, WebP и RAW доступность превью зависит от установленного кодека. Для файлов без изображения показывается значок документа.
+Under **Assets**, download the `.exe` with the version number in its name and run it. The application works offline and includes the .NET runtime.
 
-Отметьте файлы и введите шаблон в поле «Имя файла». Проверьте столбец «Новое имя», затем нажмите «Переименовать». Файлы остаются в своих папках.
+## Rename files
 
-| Шаблон | Результат |
+1. Click **Choose folder…** to load the files directly inside a folder. This replaces the current list and skips subfolders. To append files, click **Add files…** or drag files or a folder from File Explorer into the window.
+2. Check the files you want to rename. Enter a name or pattern in **File name**. Use **Match** if you want to replace part of the name.
+3. Review the proposed names on the tiles or in the **New name** column in **List** view. Click **Rename** to apply the changes. Each file stays in its original folder.
+
+Use the **Language** menu to switch between English and Russian at any time. The app remembers your choice. On first launch it uses Russian on a Russian-language Windows installation and English otherwise.
+
+## Patterns and numbering
+
+| File name pattern | Result |
 | --- | --- |
-| `Архив_$&$&` | `кот.jpg` → `Архив_кот.jpg` |
-| `$&$& $&$&` | `кот.jpg` → `кот кот.jpg` |
-| `Фото_$NN` | Нумерация сверху вниз, например `Фото_01.jpg`, `Фото_02.jpg` |
-| `Фото_$nnn` | Нумерация снизу вверх, от трёх разрядов |
-| `Фото` | Для двух файлов JPG в одной папке получатся `Фото (1).jpg` и `Фото (2).jpg` |
+| `Archive_$&$&` | `cat.jpg` → `Archive_cat.jpg` |
+| `$&$& $&$&` | `cat.jpg` → `cat cat.jpg` |
+| `Photo_$NN` | Counts from top to bottom, starting with `Photo_01.jpg`, `Photo_02.jpg` |
+| `Photo_$nnn` | Counts from bottom to top, using at least three digits |
+| `Photo` | Two JPGs in one folder become `Photo (1).jpg` and `Photo (2).jpg` |
 
-Стартовый номер задаётся в поле «Начать с». Число букв `N` или `n` определяет минимальную разрядность. Счётчик учитывает отмеченные строки, подходящие под условие.
+**Insert current name** adds `$&$&` at the cursor. It expands to the original name without the extension. A pattern containing this tag takes precedence over **Match**.
 
-Поле «Совпадение» ищет буквальный текст с учётом регистра. Все вхождения заменяются значением поля «Имя файла». Пустая замена удаляет найденный фрагмент. Тег `$&$&` в шаблоне подставляет исходное имя без расширения и отключает фильтрацию по совпадению.
+**Match** searches for literal, case-sensitive text and replaces every occurrence with the value of **File name**. Leave **File name** empty to remove the matched text. Tags in **Match** are treated as ordinary text.
 
-По умолчанию программа сохраняет последнее расширение. Галочка «Замена расширения» позволяет менять всё имя, включая расширение. С ней шаблон `Архив` даёт файл без расширения, а `Архив.png` задаёт расширение `.png`. Содержимое файла сохраняется.
+Use the arrow buttons to insert a counter and **Start at** to set its first value. Each `N` or `n` adds a digit of minimum width. For example, `$NN` produces `01` through `99`, then `100`. The counter follows the checked files that match. If a resulting name is already in use in that folder, the app adds a suffix such as ` (1)`, skipping occupied names.
 
-## Сборка
+The app preserves the final extension by default. Check **Replace extension** to include the extension in the rename. With that option enabled, `Archive` produces a file without an extension and `Archive.png` sets the extension to `.png`. Changing an extension preserves the file contents.
 
-Понадобится .NET 10 SDK. Готовый EXE включает среду выполнения.
+## Photo previews
+
+The **View** menu offers **Extra large tiles** (the default), **Large tiles**, **Medium tiles**, **Small tiles**, and **List**. The list shows compact thumbnails alongside the current name, new name, and status. Switching views preserves the checked files and numbering order.
+
+Double-click a photo or highlight it and press **Enter** to open a larger preview. Press **Esc** to close it. The app uses Windows codecs for JPEG, PNG, GIF, BMP, and TIFF. HEIC, WebP, and RAW previews depend on the codecs installed on your PC. Files without a preview display a document icon.
+
+## Build and test
+
+Install the .NET 10 SDK and run:
 
 ```sh
 dotnet run --project tests/RenamerChecks.csproj -c Release
 dotnet publish src/SimpleFileRenamer.csproj -c Release -o dist
 ```
 
-В Windows запустить проверку интерфейса можно из PowerShell.
+To test the published interface on Windows, run the following in PowerShell:
 
 ```powershell
-./tests/CheckWindow.ps1 -Executable ./dist/Simple-File-Renamer.exe
+$version = dotnet msbuild src/SimpleFileRenamer.csproj -getProperty:Version
+./tests/CheckWindow.ps1 -Executable "./dist/Simple-File-Renamer-$version.exe"
 ```

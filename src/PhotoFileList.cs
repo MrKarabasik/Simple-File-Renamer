@@ -5,22 +5,22 @@ namespace SimpleFileRenamer;
 
 internal sealed class PhotoFileList : ListView
 {
-    internal sealed class DisplayMode(string name, Size thumbnailSize, int tileWidth = 0)
+    internal sealed class DisplayMode(UiString name, Size thumbnailSize, int tileWidth = 0)
     {
         internal readonly ImageList Thumbnails = new() { ColorDepth = ColorDepth.Depth32Bit, ImageSize = thumbnailSize };
         internal int TileWidth { get; } = tileWidth;
-        public override string ToString() => name;
+        internal UiString Name { get; } = name;
     }
 
     // All modes share the same item indices and cache slots. Decode a visible photo once at the largest size.
     private const int CacheCapacity = 144;
     internal DisplayMode[] Modes { get; } =
     [
-        new("Огромная плитка", new(154, 104), 184),
-        new("Крупная плитка", new(112, 76), 144),
-        new("Обычная плитка", new(80, 54), 112),
-        new("Мелкая плитка", new(48, 32), 84),
-        new("Список", new(36, 32))
+        new(UiText.ExtraLargeTiles, new(154, 104), 184),
+        new(UiText.LargeTiles, new(112, 76), 144),
+        new(UiText.MediumTiles, new(80, 54), 112),
+        new(UiText.SmallTiles, new(48, 32), 84),
+        new(UiText.List, new(36, 32))
     ];
     private DisplayMode activeMode;
     private readonly Dictionary<ListViewItem, long> cached = [];
@@ -40,7 +40,6 @@ internal sealed class PhotoFileList : ListView
         BorderStyle = BorderStyle.FixedSingle;
         Alignment = ListViewAlignment.Top;
         DoubleBuffered = true;
-        AccessibleName = "Файлы";
         // Keep native checkbox, text, focus and selection painting; request photos only for painted items.
         OwnerDraw = true;
         DrawColumnHeader += (_, e) => e.DrawDefault = true;

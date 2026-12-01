@@ -6,6 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../src/UiText.cs" />
     <Compile Include="../src/RenamePlan.cs" />
     <Compile Include="../src/FileBatch.cs" />
   </ItemGroup>

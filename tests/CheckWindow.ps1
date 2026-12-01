@@ -102,7 +102,20 @@ public static class PhotoPixels {
 '@
 $testFolder = Join-Path ([System.IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString())
 $null = New-Item -ItemType Directory -Path $testFolder
+$preference = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'SimpleFileRenamer/language.txt'
+$hadPreference = [IO.File]::Exists($preference)
+if ($hadPreference) { $originalPreference = [IO.File]::ReadAllBytes($preference) }
 $app = $null
+function Wait-MainWindow($process) {
+    $until = [DateTime]::UtcNow.AddSeconds(60)
+    do {
+        Start-Sleep -Milliseconds 200
+        $process.Refresh()
+        if ($process.HasExited) { throw "Application exited on startup: $($process.ExitCode)" }
+    } while ($process.MainWindowHandle -eq 0 -and [DateTime]::UtcNow -lt $until)
+    if ($process.MainWindowHandle -eq 0) { throw 'Application window did not appear' }
+    return [Windows.Automation.AutomationElement]::FromHandle($process.MainWindowHandle)
+}
 try {
     [IO.File]::WriteAllText((Join-Path $testFolder 'a.txt'), 'first')
     [IO.File]::WriteAllText((Join-Path $testFolder 'b.txt'), 'second')
@@ -117,20 +130,13 @@ try {
     $nested = New-Item -ItemType Directory -Path (Join-Path $testFolder 'sub')
     [IO.File]::WriteAllText((Join-Path $nested.FullName 'untouched.txt'), 'nested')
     $app = Start-Process -FilePath (Resolve-Path $Executable).Path -ArgumentList ('"{0}"' -f $testFolder) -PassThru
-    $until = [DateTime]::UtcNow.AddSeconds(60)
-    do {
-        Start-Sleep -Milliseconds 200
-        $app.Refresh()
-        if ($app.HasExited) { throw "Application exited on startup: $($app.ExitCode)" }
-    } while ($app.MainWindowHandle -eq 0 -and [DateTime]::UtcNow -lt $until)
-    if ($app.MainWindowHandle -eq 0) { throw 'Application window did not appear' }
+    $window = Wait-MainWindow $app
 
     $iconPath = (Resolve-Path (Join-Path $PSScriptRoot "../src/Assets/App.ico")).Path
     [PhotoPixels]::CheckWindowIcon($app.MainWindowHandle, $iconPath)
-    $window = [Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle)
-    function Find-Control([string]$Name, $Type) {
+    function Find-Control([string]$Name, $Type, $Property = [Windows.Automation.AutomationElement]::NameProperty) {
         $byName = New-Object Windows.Automation.PropertyCondition(
-            [Windows.Automation.AutomationElement]::NameProperty, $Name)
+            $Property, $Name)
         $byType = New-Object Windows.Automation.PropertyCondition(
             [Windows.Automation.AutomationElement]::ControlTypeProperty, $Type)
         $condition = New-Object Windows.Automation.AndCondition($byName, $byType)
@@ -146,8 +152,7 @@ try {
         $control = Find-Control $Name ([Windows.Automation.ControlType]::Edit)
         $control.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue($Text)
     }
-    function Set-View([string]$Name) {
-        $picker = Find-Control 'Вид' ([Windows.Automation.ControlType]::ComboBox)
+    function Select-Option($picker, [string]$Name) {
         $menu = $picker.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern)
         $menu.Expand()
         $option = Find-Control $Name ([Windows.Automation.ControlType]::ListItem)
@@ -155,6 +160,13 @@ try {
         if ($menu.Current.ExpandCollapseState -eq [Windows.Automation.ExpandCollapseState]::Expanded) {
             $menu.Collapse()
         }
+    }
+    function Set-View([string]$Name) {
+        Select-Option (Find-Control 'Вид' ([Windows.Automation.ControlType]::ComboBox)) $Name
+    }
+    function Set-Language([string]$Name) {
+        $picker = Find-Control 'languagePicker' ([Windows.Automation.ControlType]::ComboBox) ([Windows.Automation.AutomationElement]::AutomationIdProperty)
+        Select-Option $picker $Name
     }
     function Check-Image([IntPtr]$Handle, [int]$MinArea, [int]$MaxArea) {
         $deadline = [DateTime]::UtcNow.AddSeconds(12)
@@ -166,6 +178,7 @@ try {
         throw "Expected visible photo area between $MinArea and $MaxArea pixels, found $area"
     }
     Check-Image $app.MainWindowHandle 13000 19000
+    Set-Language 'Русский'
     Set-View 'Список'
     Check-Image $app.MainWindowHandle 450 1000
     $skip = Find-Control 'b.txt' ([Windows.Automation.ControlType]::ListItem)
@@ -189,11 +202,11 @@ try {
     $null = Find-Control 'Выбрано 2 из 3' ([Windows.Automation.ControlType]::Text)
     $list = Find-Control 'Файлы' ([Windows.Automation.ControlType]::List)
     [PhotoPixels]::DoubleClickPhoto([IntPtr]$list.Current.NativeWindowHandle)
-    function Check-PhotoWindow {
+    function Check-PhotoWindow([string]$Title = 'Просмотр — c.png') {
         $until = [DateTime]::UtcNow.AddSeconds(12)
         do {
             $windows = [PhotoPixels]::Windows($app.Id)
-            $dialog = $windows['Просмотр — c.png']
+            $dialog = $windows[$Title]
             if ($dialog) { break }
             Start-Sleep -Milliseconds 150
         } while ([DateTime]::UtcNow -lt $until)
@@ -202,7 +215,7 @@ try {
         Check-Image $dialog 30000 8000000
         $null = [PhotoPixels]::PostMessage($dialog, 0x10, [IntPtr]::Zero, [IntPtr]::Zero)
         $until = [DateTime]::UtcNow.AddSeconds(5)
-        while ([PhotoPixels]::Windows($app.Id).ContainsKey('Просмотр — c.png') -and [DateTime]::UtcNow -lt $until) {
+        while ([PhotoPixels]::Windows($app.Id).ContainsKey($Title) -and [DateTime]::UtcNow -lt $until) {
             Start-Sleep -Milliseconds 100
         }
     }
@@ -210,9 +223,32 @@ try {
     $open = Find-Control 'Просмотр' ([Windows.Automation.ControlType]::Button)
     $open.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
     Check-PhotoWindow
+    Set-View 'Список'
     Set-Text 'Совпадение' 'absent'
     Set-Text 'Имя файла' 'test-$&$&-$nn'
-    $apply = Find-Control 'Переименовать' ([Windows.Automation.ControlType]::Button)
+    Set-Language 'English'
+    Check-Image $app.MainWindowHandle 450 1000
+    $null = Find-Control '2 of 3 selected' ([Windows.Automation.ControlType]::Text)
+    $null = Find-Control 'Ready to rename: 2' ([Windows.Automation.ControlType]::Text)
+    $null = Find-Control 'Replace extension' ([Windows.Automation.ControlType]::CheckBox)
+    foreach ($field in @(@{Name='Match'; Value='absent'}, @{Name='File name'; Value='test-$&$&-$nn'})) {
+        $edit = Find-Control $field.Name ([Windows.Automation.ControlType]::Edit)
+        if ($edit.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).Current.Value -cne $field.Value) {
+            throw "Language switch changed the contents of $($field.Name)"
+        }
+    }
+    Set-Text 'File name' 'bad?$&$&'
+    $null = Find-Control 'Names to fix: 2' ([Windows.Automation.ControlType]::Text)
+    Set-Language 'Русский'
+    $null = Find-Control 'Исправьте имена: 2' ([Windows.Automation.ControlType]::Text)
+    Set-Language 'English'
+    Set-Text 'File name' 'test-$&$&-$nn'
+    Select-Option (Find-Control 'View' ([Windows.Automation.ControlType]::ComboBox)) 'Medium tiles'
+    Check-Image $app.MainWindowHandle 3300 5200
+    $list = Find-Control 'Files' ([Windows.Automation.ControlType]::List)
+    [PhotoPixels]::DoubleClickPhoto([IntPtr]$list.Current.NativeWindowHandle)
+    Check-PhotoWindow 'Preview — c.png'
+    $apply = Find-Control 'Rename' ([Windows.Automation.ControlType]::Button)
     $apply.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
     $first = Join-Path $testFolder 'test-a-02.txt'
     $second = Join-Path $testFolder 'test-c-01.png'
@@ -222,6 +258,17 @@ try {
         throw 'Unexpected result from the Rename button'
     }
     if (![IO.File]::Exists((Join-Path $nested.FullName 'untouched.txt'))) { throw 'Nested file changed' }
+    $null = Find-Control 'Files renamed: 2' ([Windows.Automation.ControlType]::Text)
+    Set-Language 'Русский'
+    $null = Find-Control 'Переименовано файлов: 2' ([Windows.Automation.ControlType]::Text)
+    Set-Language 'English'
+    $null = $app.CloseMainWindow()
+    if (!$app.WaitForExit(5000)) { throw 'Application did not close' }
+    $app = Start-Process -FilePath (Resolve-Path $Executable).Path -PassThru
+    $window = Wait-MainWindow $app
+    $null = Find-Control 'Language' ([Windows.Automation.ControlType]::ComboBox)
+    $null = Find-Control 'Rename' ([Windows.Automation.ControlType]::Button)
+    Write-Output 'Verified live localization, preserved input and checked files, localized preview and results, and language persistence.'
     Write-Output 'Verified real photo pixels in tiles, list and enlarged preview. Selection, image contents and numbering survived the view switches and rename.'
 }
 finally {
@@ -229,5 +276,7 @@ finally {
         $null = $app.CloseMainWindow()
         if (!$app.WaitForExit(3000)) { $app.Kill(); $app.WaitForExit() }
     }
+    if ($hadPreference) { [IO.File]::WriteAllBytes($preference, $originalPreference) }
+    elseif ([IO.File]::Exists($preference)) { [IO.File]::Delete($preference) }
     Remove-Item -LiteralPath $testFolder -Recurse -Force
 }

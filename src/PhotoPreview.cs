@@ -76,11 +76,11 @@ internal sealed class PhotoWindow : Form
 {
     private readonly PictureBox picture = new() { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom };
     private readonly Label message = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter,
-        Text = "Загрузка изображения…", ForeColor = Color.White, BackColor = Color.Transparent };
+        Text = UiText.LoadingImage.Value, ForeColor = Color.White, BackColor = Color.Transparent };
 
     internal PhotoWindow(string path)
     {
-        Text = $"Просмотр — {Path.GetFileName(path)}";
+        Text = UiText.PhotoTitle.Format(Path.GetFileName(path));
         StartPosition = FormStartPosition.CenterParent;
         Size area = Screen.FromPoint(Cursor.Position).WorkingArea.Size;
         Size = new Size(Math.Min(1000, area.Width * 9 / 10), Math.Min(780, area.Height * 9 / 10));
@@ -95,11 +95,11 @@ internal sealed class PhotoWindow : Form
             var image = await Task.Run(() => PhotoPreview.Read(path, bounds));
             if (IsDisposed || Disposing) { image?.Dispose(); return; }
             picture.Image = image;
-            if (image is null) message.Text = "Для этого файла нет изображения";
+            if (image is null) message.Text = UiText.NoImage.Value;
             else
             {
                 message.Visible = false;
-                picture.AccessibleName = $"Превью {Path.GetFileName(path)}";
+                picture.AccessibleName = UiText.ImageDescription.Format(Path.GetFileName(path));
             }
         };
     }

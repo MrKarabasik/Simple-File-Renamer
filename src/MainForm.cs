@@ -1,12 +1,13 @@
 using System.Drawing;
+using System.Globalization;
 
 namespace SimpleFileRenamer;
 
 internal sealed class MainForm : Form
 {
-    private readonly TextBox match = new() { Dock = DockStyle.Fill, PlaceholderText = "Необязательно" };
-    private readonly TextBox template = new() { Dock = DockStyle.Fill, PlaceholderText = "Новое имя или шаблон" };
-    private readonly CheckBox extension = new() { Text = "Замена расширения", AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly TextBox match = new() { Dock = DockStyle.Fill };
+    private readonly TextBox template = new() { Dock = DockStyle.Fill };
+    private readonly CheckBox extension = new() { AutoSize = true, Anchor = AnchorStyles.Left };
     private readonly NumericUpDown start = new() { Minimum = 0, Maximum = int.MaxValue, Value = 1, Width = 108 };
     private readonly PhotoFileList filesView = new();
     private readonly Label summary = new() { AutoSize = true, Anchor = AnchorStyles.Left };
@@ -14,6 +15,9 @@ internal sealed class MainForm : Form
     private readonly ToolTip help = new();
     private readonly HashSet<string> loaded = new(RenamePlan.FileNames);
     private PreviewRow[] preview = [];
+    private readonly List<Action> translations = [];
+    private UiString resultMessage = UiText.ReadyCount;
+    private int resultNumber;
     private bool updating;
 
     internal MainForm(string[] initialPaths)
@@ -37,38 +41,68 @@ internal sealed class MainForm : Form
         Controls.Add(layout);
 
         var toolbar = Flow();
-        toolbar.Controls.Add(ButtonFor("Выбрать папку…", ChooseFolder));
-        toolbar.Controls.Add(ButtonFor("Добавить файлы…", ChooseFiles));
-        toolbar.Controls.Add(Caption("Или перетащите папку и файлы в окно"));
-        toolbar.Controls.Add(Caption("Вид"));
+        toolbar.Controls.Add(ButtonFor(UiText.ChooseFolder, ChooseFolder));
+        toolbar.Controls.Add(ButtonFor(UiText.AddFiles, ChooseFiles));
+        toolbar.Controls.Add(Caption(UiText.DropHint));
+        toolbar.Controls.Add(Caption(UiText.View));
         var viewPicker = new ComboBox
         {
-            DropDownStyle = ComboBoxStyle.DropDownList, AccessibleName = "Вид",
-            Anchor = AnchorStyles.Left, Width = 152
+            DropDownStyle = ComboBoxStyle.DropDownList, Anchor = AnchorStyles.Left, Width = 152
         };
-        viewPicker.Items.AddRange(filesView.Modes);
-        viewPicker.SelectedIndex = 0;
-        viewPicker.SelectedIndexChanged += (_, _) =>
+        void OnViewChanged(object? sender, EventArgs e)
         {
-            if (viewPicker.SelectedItem is PhotoFileList.DisplayMode mode) SetView(mode);
-        };
+            if (viewPicker.SelectedIndex >= 0) SetView(filesView.Modes[viewPicker.SelectedIndex]);
+        }
+        translations.Add(() =>
+        {
+            viewPicker.AccessibleName = UiText.View.Value;
+            int index = Math.Max(0, viewPicker.SelectedIndex);
+            viewPicker.SelectedIndexChanged -= OnViewChanged;
+            viewPicker.BeginUpdate();
+            viewPicker.Items.Clear();
+            foreach (var mode in filesView.Modes) viewPicker.Items.Add(mode.Name.Value);
+            viewPicker.SelectedIndex = index;
+            viewPicker.EndUpdate();
+            viewPicker.SelectedIndexChanged += OnViewChanged;
+        });
         toolbar.Controls.Add(viewPicker);
+        toolbar.Controls.Add(Caption(UiText.Language));
+        var languagePicker = new ComboBox
+        {
+            Name = "languagePicker", DropDownStyle = ComboBoxStyle.DropDownList, Anchor = AnchorStyles.Left, Width = 100
+        };
+        languagePicker.Items.AddRange(["Русский", "English"]);
+        languagePicker.SelectedIndex = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ru" ? 0 : 1;
+        languagePicker.SelectedIndexChanged += (_, _) =>
+        {
+            AppLanguage.Select(languagePicker.SelectedIndex == 0 ? "ru" : "en");
+            ApplyLanguage();
+        };
+        translations.Add(() => languagePicker.AccessibleName = UiText.Language.Value);
+        toolbar.Controls.Add(languagePicker);
         layout.Controls.Add(toolbar, 0, 0);
 
-        filesView.Columns.Add("Текущее имя");
-        filesView.Columns.Add("Новое имя");
-        filesView.Columns.Add("Состояние");
+        var currentColumn = filesView.Columns.Add("");
+        var targetColumn = filesView.Columns.Add("");
+        var statusColumn = filesView.Columns.Add("");
+        translations.Add(() =>
+        {
+            filesView.AccessibleName = UiText.Files.Value;
+            currentColumn.Text = UiText.CurrentName.Value;
+            targetColumn.Text = UiText.NewName.Value;
+            statusColumn.Text = UiText.Status.Value;
+        });
         filesView.SizeChanged += (_, _) => ResizeColumns();
         filesView.ItemChecked += (_, _) => { if (!updating) RefreshPreview(); };
         filesView.PreviewRequested += ShowPhoto;
         layout.Controls.Add(filesView, 0, 1);
 
         var selection = Flow();
-        selection.Controls.Add(ButtonFor("Выбрать все", () => SetChecked(true)));
-        selection.Controls.Add(ButtonFor("Снять выбор", () => SetChecked(false)));
-        selection.Controls.Add(ButtonFor("Очистить список", ClearFiles));
-        var showPhoto = ButtonFor("Просмотр", () => ShowPhoto(null));
-        help.SetToolTip(showPhoto, "Открыть выделенный файл. Двойной щелчок или Enter.");
+        selection.Controls.Add(ButtonFor(UiText.SelectAll, () => SetChecked(true)));
+        selection.Controls.Add(ButtonFor(UiText.ClearSelection, () => SetChecked(false)));
+        selection.Controls.Add(ButtonFor(UiText.ClearList, ClearFiles));
+        var showPhoto = ButtonFor(UiText.Preview, () => ShowPhoto(null));
+        translations.Add(() => help.SetToolTip(showPhoto, UiText.PreviewHint.Value));
         selection.Controls.Add(showPhoto);
         selection.Controls.Add(summary);
         layout.Controls.Add(selection, 0, 2);
@@ -80,30 +114,39 @@ internal sealed class MainForm : Form
         };
         editor.ColumnStyles.Add(new(SizeType.Percent, 32));
         editor.ColumnStyles.Add(new(SizeType.Percent, 68));
-        editor.Controls.Add(Caption("Совпадение"), 0, 0);
-        editor.Controls.Add(Caption("Имя файла"), 1, 0);
-        match.AccessibleName = "Совпадение";
-        template.AccessibleName = "Имя файла";
+        editor.Controls.Add(Caption(UiText.Match), 0, 0);
+        editor.Controls.Add(Caption(UiText.FileName), 1, 0);
+        translations.Add(() =>
+        {
+            match.AccessibleName = UiText.Match.Value;
+            match.PlaceholderText = UiText.MatchPlaceholder.Value;
+            template.AccessibleName = UiText.FileName.Value;
+            template.PlaceholderText = UiText.NamePlaceholder.Value;
+            extension.Text = UiText.ReplaceExtension.Value;
+            start.AccessibleName = UiText.StartAt.Value;
+        });
         editor.Controls.Add(match, 0, 1);
         editor.Controls.Add(template, 1, 1);
         editor.Controls.Add(extension, 0, 2);
         var tokenBar = Flow();
-        tokenBar.Controls.Add(ButtonFor("Текущее название", () => InsertTag(RenamePlan.NameTag)));
+        tokenBar.Controls.Add(ButtonFor(UiText.InsertCurrentName, () => InsertTag(RenamePlan.NameTag)));
         var down = ButtonFor("↓", () => InsertTag("$NN"));
         var up = ButtonFor("↑", () => InsertTag("$nn"));
-        down.AccessibleName = "Нумерация сверху вниз";
-        up.AccessibleName = "Нумерация снизу вверх";
-        help.SetToolTip(down, "Сверху вниз ($NN). Число букв N задаёт разрядность.");
-        help.SetToolTip(up, "Снизу вверх ($nn). Число букв n задаёт разрядность.");
+        translations.Add(() =>
+        {
+            down.AccessibleName = UiText.NumberDown.Value;
+            up.AccessibleName = UiText.NumberUp.Value;
+            help.SetToolTip(down, UiText.NumberDownHint.Value);
+            help.SetToolTip(up, UiText.NumberUpHint.Value);
+        });
         tokenBar.Controls.Add(down);
         tokenBar.Controls.Add(up);
-        tokenBar.Controls.Add(Caption("Начать с"));
-        start.AccessibleName = "Начать с";
+        tokenBar.Controls.Add(Caption(UiText.StartAt));
         tokenBar.Controls.Add(start);
         editor.Controls.Add(tokenBar, 1, 2);
         layout.Controls.Add(editor, 0, 3);
 
-        var hint = Caption("Если в поле «Имя файла» задан тег текущего значения ($&$&), то поле «Совпадение» не учитывается.");
+        var hint = Caption(UiText.NameTagHint);
         hint.UseMnemonic = false;
         hint.Dock = DockStyle.Fill;
         hint.Margin = new Padding(3, 5, 3, 9);
@@ -113,7 +156,7 @@ internal sealed class MainForm : Form
         footer.ColumnStyles.Add(new(SizeType.Percent, 100));
         footer.ColumnStyles.Add(new(SizeType.AutoSize));
         footer.Controls.Add(result, 0, 0);
-        var apply = ButtonFor("Переименовать", ApplyChanges);
+        var apply = ButtonFor(UiText.Rename, ApplyChanges);
         apply.Padding = new Padding(12, 4, 12, 4);
         footer.Controls.Add(apply, 1, 0);
         layout.Controls.Add(footer, 0, 5);
@@ -128,6 +171,7 @@ internal sealed class MainForm : Form
         {
             if (e.Data?.GetData(DataFormats.FileDrop) is string[] paths) LoadPaths(paths, replace: false);
         };
+        ApplyLanguage();
         Shown += (_, _) =>
         {
             filesView.ArrangeTiles();
@@ -143,16 +187,37 @@ internal sealed class MainForm : Form
         base.Dispose(disposing);
     }
 
-    private static Label Caption(string text) => new()
+    private void ApplyLanguage()
     {
-        Text = text, AutoSize = true, Anchor = AnchorStyles.Left, UseMnemonic = false
-    };
+        SuspendLayout();
+        try
+        {
+            foreach (var translate in translations) translate();
+            RenderPreview();
+            result.Text = resultMessage.Format(resultNumber);
+        }
+        finally { ResumeLayout(true); }
+    }
+
+    private Label Caption(UiString text)
+    {
+        var label = new Label { AutoSize = true, Anchor = AnchorStyles.Left, UseMnemonic = false };
+        translations.Add(() => label.Text = text.Value);
+        return label;
+    }
 
     private static FlowLayoutPanel Flow() => new()
     {
         Dock = DockStyle.Fill, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink,
         Margin = Padding.Empty, Padding = Padding.Empty, WrapContents = true
     };
+
+    private Button ButtonFor(UiString text, Action action)
+    {
+        var button = ButtonFor(text.Value, action);
+        translations.Add(() => button.Text = text.Value);
+        return button;
+    }
 
     private static Button ButtonFor(string text, Action action)
     {
@@ -171,7 +236,7 @@ internal sealed class MainForm : Form
         item ??= filesView.SelectedItems.Cast<ListViewItem>().FirstOrDefault() ?? filesView.FocusedItem;
         if (item is null)
         {
-            result.Text = "Выделите файл для просмотра.";
+            SetResult(UiText.SelectForPreview);
             return;
         }
         string path = (string)item.Tag!;
@@ -204,13 +269,13 @@ internal sealed class MainForm : Form
 
     private void ChooseFolder()
     {
-        using var picker = new FolderBrowserDialog { Description = "Выберите папку с файлами", UseDescriptionForTitle = true };
+        using var picker = new FolderBrowserDialog { Description = UiText.PickFolderTitle.Value, UseDescriptionForTitle = true };
         if (picker.ShowDialog(this) == DialogResult.OK) LoadPaths([picker.SelectedPath], replace: true);
     }
 
     private void ChooseFiles()
     {
-        using var picker = new OpenFileDialog { Multiselect = true, Filter = "Все файлы (*.*)|*.*", Title = "Добавить файлы" };
+        using var picker = new OpenFileDialog { Multiselect = true, Filter = UiText.AllFiles.Value + "|*.*", Title = UiText.PickFilesTitle.Value };
         if (picker.ShowDialog(this) == DialogResult.OK) LoadPaths(picker.FileNames, replace: false);
     }
 
@@ -233,7 +298,7 @@ internal sealed class MainForm : Form
             }
         });
         if (errors.Count != 0)
-            MessageBox.Show(this, string.Join(Environment.NewLine, errors), "Не удалось добавить файлы",
+            MessageBox.Show(this, string.Join(Environment.NewLine, errors), UiText.ImportFailed.Value,
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
     }
 
@@ -266,6 +331,14 @@ internal sealed class MainForm : Form
         var files = filesView.Items.Cast<ListViewItem>()
             .Select(item => new InputFile((string)item.Tag!, item.Checked)).ToArray();
         preview = RenamePlan.Build(files, new(match.Text, template.Text, extension.Checked, (long)start.Value));
+        RenderPreview();
+        int errors = preview.Count(r => r.State == RowState.Invalid);
+        if (errors > 0) SetResult(UiText.InvalidCount, errors);
+        else SetResult(UiText.ReadyCount, preview.Count(r => r.State == RowState.Rename));
+    }
+
+    private void RenderPreview()
+    {
         filesView.BeginUpdate();
         try
         {
@@ -276,18 +349,18 @@ internal sealed class MainForm : Form
                 item.SubItems[1].Text = row.Target is null ? "—" : Path.GetFileName(row.Target);
                 item.SubItems[2].Text = row.State switch
                 {
-                    RowState.Unselected => "Пропуск",
-                    RowState.Waiting => "Введите шаблон",
-                    RowState.NoMatch => "Нет совпадения",
-                    RowState.Invalid => row.Error!,
-                    RowState.Unchanged => "Без изменений",
-                    _ => "К переименованию"
+                    RowState.Unselected => UiText.Skipped.Value,
+                    RowState.Waiting => UiText.Waiting.Value,
+                    RowState.NoMatch => UiText.NoMatch.Value,
+                    RowState.Invalid => row.Error!.Value,
+                    RowState.Unchanged => UiText.Unchanged.Value,
+                    _ => UiText.Ready.Value
                 };
                 string original = Path.GetFileName(row.Source);
                 string? detail = row.State switch
                 {
                     RowState.Rename => "→ " + Path.GetFileName(row.Target),
-                    RowState.Invalid => row.Error,
+                    RowState.Invalid => row.Error?.Value,
                     _ => null
                 };
                 string caption = filesView.View == View.LargeIcon && detail != null
@@ -298,21 +371,26 @@ internal sealed class MainForm : Form
             }
         }
         finally { filesView.EndUpdate(); }
-        summary.Text = $"Выбрано {files.Count(f => f.Selected)} из {files.Length}";
-        int errors = preview.Count(r => r.State == RowState.Invalid);
-        result.Text = errors > 0 ? $"Исправьте имена: {errors}" : $"К переименованию: {preview.Count(r => r.State == RowState.Rename)}";
+        summary.Text = UiText.SelectedCount.Format(preview.Count(row => row.State != RowState.Unselected), preview.Length);
+    }
+
+    private void SetResult(UiString message, int number = 0)
+    {
+        resultMessage = message;
+        resultNumber = number;
+        result.Text = message.Format(number);
     }
 
     private void ApplyChanges()
     {
         if (preview.Any(row => row.State == RowState.Invalid))
         {
-            MessageBox.Show(this, "Исправьте ошибки, указанные в столбце «Состояние».", Text);
+            MessageBox.Show(this, UiText.FixStatus.Value, Text);
             return;
         }
         if (!preview.Any(row => row.State == RowState.Rename))
         {
-            result.Text = "Нет файлов для переименования.";
+            SetResult(UiText.NothingToRename);
             return;
         }
 
@@ -337,8 +415,8 @@ internal sealed class MainForm : Form
                     loaded.Add(path);
                 }
             });
-            if (batch.Error is null) result.Text = $"Переименовано файлов: {batch.Locations.Count}";
-            else MessageBox.Show(this, batch.Error, "Не удалось завершить переименование",
+            if (batch.Error is null) SetResult(UiText.RenameCount, batch.Locations.Count);
+            else MessageBox.Show(this, batch.Error, UiText.RenameFailed.Value,
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
         finally { UseWaitCursor = false; }

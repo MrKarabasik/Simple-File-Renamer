@@ -18,11 +18,13 @@ jobs:
       - run: dotnet publish src/SimpleFileRenamer.csproj -c Release -o dist
       - name: Check published Windows application
         shell: powershell
-        run: ./tests/CheckWindow.ps1 -Executable ./dist/Simple-File-Renamer.exe
+        run: |
+          $version = dotnet msbuild src/SimpleFileRenamer.csproj -getProperty:Version
+          ./tests/CheckWindow.ps1 -Executable "./dist/Simple-File-Renamer-$version.exe"
       - uses: actions/upload-artifact@v6
         with:
           name: Simple-File-Renamer-win-x64
-          path: dist/Simple-File-Renamer.exe
+          path: dist/Simple-File-Renamer-*.exe
           if-no-files-found: error
   release:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
@@ -31,6 +33,11 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v6
+        env:
+          GIT_DEFAULT_HASH: sha256
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v6
         with:
           name: Simple-File-Renamer-win-x64
@@ -40,7 +47,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          gh release create "$RELEASE_TAG" dist/Simple-File-Renamer.exe \
+          gh release create "$RELEASE_TAG" "dist/Simple-File-Renamer-${RELEASE_TAG#v}.exe" \
             --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Simple File Renamer $RELEASE_TAG" \
-            --notes "Скачайте Simple-File-Renamer.exe для Windows 10/11 x64. Установка не требуется."
+            --notes-file RELEASE_NOTES.md

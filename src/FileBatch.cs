@@ -50,7 +50,7 @@ internal static class FileBatch
     internal static BatchResult Apply(IReadOnlyList<PreviewRow> preview)
     {
         if (preview.Any(row => row.State == RowState.Invalid))
-            return new(new Dictionary<string, string>(), "Исправьте имена, отмеченные в списке.");
+            return new(new Dictionary<string, string>(), UiText.FixNames.Value);
 
         var moves = preview.Where(row => row.State == RowState.Rename)
             .Select(row => new Move(row.Source, row.Target!)).ToList();
