@@ -140,20 +140,27 @@ try {
     $null = Find-Control 'Выбрано 2 из 3' ([Windows.Automation.ControlType]::Text)
     $list = Find-Control 'Файлы' ([Windows.Automation.ControlType]::List)
     [PhotoPixels]::ClickPhoto([IntPtr]$list.Current.NativeWindowHandle, $true)
-    $until = [DateTime]::UtcNow.AddSeconds(12)
-    do {
-        $windows = [PhotoPixels]::Windows($app.Id)
-        $dialog = $windows['Просмотр — c.png']
-        if ($dialog) { break }
-        Start-Sleep -Milliseconds 150
-    } while ([DateTime]::UtcNow -lt $until)
-    if (!$dialog) { throw "Photo window missing. Open windows: $($windows.Keys -join ', ')" }
-    Check-Image $dialog 30000 8000000
-    $null = [PhotoPixels]::PostMessage($dialog, 0x10, [IntPtr]::Zero, [IntPtr]::Zero)
-    $until = [DateTime]::UtcNow.AddSeconds(5)
-    while ([PhotoPixels]::Windows($app.Id).ContainsKey('Просмотр — c.png') -and [DateTime]::UtcNow -lt $until) {
-        Start-Sleep -Milliseconds 100
+    function Check-PhotoWindow {
+        $until = [DateTime]::UtcNow.AddSeconds(12)
+        do {
+            $windows = [PhotoPixels]::Windows($app.Id)
+            $dialog = $windows['Просмотр — c.png']
+            if ($dialog) { break }
+            Start-Sleep -Milliseconds 150
+        } while ([DateTime]::UtcNow -lt $until)
+        if (!$dialog) { throw "Photo window missing. Open windows: $($windows.Keys -join ', ')" }
+        Check-Image $dialog 30000 8000000
+        $null = [PhotoPixels]::PostMessage($dialog, 0x10, [IntPtr]::Zero, [IntPtr]::Zero)
+        $until = [DateTime]::UtcNow.AddSeconds(5)
+        while ([PhotoPixels]::Windows($app.Id).ContainsKey('Просмотр — c.png') -and [DateTime]::UtcNow -lt $until) {
+            Start-Sleep -Milliseconds 100
+        }
     }
+    Check-PhotoWindow
+    [PhotoPixels]::ClickPhoto([IntPtr]$list.Current.NativeWindowHandle, $false)
+    $open = Find-Control 'Просмотр' ([Windows.Automation.ControlType]::Button)
+    $open.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Check-PhotoWindow
     Set-Text 'Совпадение' 'absent'
     Set-Text 'Имя файла' 'test-$&$&-$nn'
     $apply = Find-Control 'Переименовать' ([Windows.Automation.ControlType]::Button)

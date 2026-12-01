@@ -51,7 +51,7 @@ internal static class PhotoPreview
             catch { bitmap.Dispose(); throw; }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or
-            NotSupportedException or COMException or ArgumentException or InvalidOperationException or OverflowException)
+            NotSupportedException or COMException or ArgumentException or InvalidOperationException or OverflowException or OutOfMemoryException)
         {
             return null;
         }

@@ -78,7 +78,8 @@ internal sealed class PhotoFileList : ListView
                 using var photo = await Task.Run(() => PhotoPreview.Read(path, size));
                 queued.Remove(item);
                 if (IsDisposed || Disposing) return;
-                if (item.ListView != this || (string)item.Tag! != path) continue;
+                if (item.ListView != this) continue;
+                if ((string)item.Tag! != path) { Invalidate(item.Bounds); continue; }
                 if (photo is null) { unavailable.Add(item); continue; }
                 if (!ClientRectangle.IntersectsWith(item.Bounds)) continue;
                 int slot = small.Images.Count;
