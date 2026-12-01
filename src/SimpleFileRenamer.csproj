@@ -15,9 +15,11 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>Simple-File-Renamer</AssemblyName>
     <Product>Simple File Renamer</Product>
-    <Version>1.1.0</Version>
+    <ApplicationIcon>Assets/App.ico</ApplicationIcon>
+    <Version>1.1.2-preview.1</Version>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="$(ApplicationIcon)" LogicalName="SimpleFileRenamer.App.ico" />
     <FrameworkReference Include="Microsoft.WindowsDesktop.App.WPF" />
   </ItemGroup>
 </Project>

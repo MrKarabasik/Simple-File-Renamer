@@ -35,6 +35,26 @@ public static class PhotoPixels {
         return windows;
     }
     [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int message, IntPtr wp, IntPtr lp);
+    public static void CheckWindowIcon(IntPtr window, string iconPath) {
+        var handle = SendMessage(window, 0x7F, (IntPtr)1, IntPtr.Zero); // WM_GETICON, ICON_BIG
+        if (handle == IntPtr.Zero) throw new Exception("Window has no application icon");
+        using (var actual = Icon.FromHandle(handle))
+        using (var expected = new Icon(iconPath, actual.Size))
+        using (var frame = actual.ToBitmap())
+        using (var reference = expected.ToBitmap()) {
+            int difference = 0;
+            for (int y = 0; y < frame.Height; y++)
+                for (int x = 0; x < frame.Width; x++) {
+                    var a = frame.GetPixel(x, y);
+                    var b = reference.GetPixel(x, y);
+                    difference += Math.Abs(a.A - b.A);
+                    if (a.A > 127 && b.A > 127)
+                        difference += Math.Abs(a.R-b.R) + Math.Abs(a.G-b.G) + Math.Abs(a.B-b.B);
+                }
+            if (difference > frame.Width * frame.Height * 12)
+                throw new Exception("Displayed window icon does not match the application artwork");
+        }
+    }
     public static void DoubleClickPhoto(IntPtr list) {
         Point center;
         if (Measure(list, out center) == 0) throw new Exception("Photo is missing from the list");
@@ -95,6 +115,8 @@ try {
     } while ($app.MainWindowHandle -eq 0 -and [DateTime]::UtcNow -lt $until)
     if ($app.MainWindowHandle -eq 0) { throw 'Application window did not appear' }
 
+    $iconPath = (Resolve-Path (Join-Path $PSScriptRoot "../src/Assets/App.ico")).Path
+    [PhotoPixels]::CheckWindowIcon($app.MainWindowHandle, $iconPath)
     $window = [Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle)
     function Find-Control([string]$Name, $Type) {
         $byName = New-Object Windows.Automation.PropertyCondition(
@@ -147,6 +169,7 @@ try {
             Start-Sleep -Milliseconds 150
         } while ([DateTime]::UtcNow -lt $until)
         if (!$dialog) { throw "Photo window missing. Open windows: $($windows.Keys -join ', ')" }
+        [PhotoPixels]::CheckWindowIcon($dialog, $iconPath)
         Check-Image $dialog 30000 8000000
         $null = [PhotoPixels]::PostMessage($dialog, 0x10, [IntPtr]::Zero, [IntPtr]::Zero)
         $until = [DateTime]::UtcNow.AddSeconds(5)
