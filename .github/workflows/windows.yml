@@ -21,6 +21,14 @@ jobs:
         run: |
           $version = dotnet msbuild src/SimpleFileRenamer.csproj -getProperty:Version
           ./tests/CheckWindow.ps1 -Executable "./dist/Simple-File-Renamer-$version.exe"
+      - name: Save window image on UI check failure
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: renamer-test-window
+          path: ${{ runner.temp }}/renamer-window.png
+          if-no-files-found: ignore
+          retention-days: 1
       - uses: actions/upload-artifact@v6
         with:
           name: Simple-File-Renamer-win-x64

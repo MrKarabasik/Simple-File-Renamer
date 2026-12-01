@@ -74,6 +74,17 @@ public static class PhotoPixels {
         SendMessage(list, 0x0203, (IntPtr)1, position); // WM_LBUTTONDBLCLK
         PostMessage(list, 0x0202, IntPtr.Zero, position);
     }
+    public static void SaveWindow(IntPtr window, string output) {
+        Rect bounds;
+        if (!GetWindowRect(window, out bounds)) return;
+        using (var bitmap = new Bitmap(bounds.Right - bounds.Left, bounds.Bottom - bounds.Top)) {
+            using (var g = Graphics.FromImage(bitmap)) {
+                var dc = g.GetHdc();
+                try { PrintWindow(window, dc, 2); } finally { g.ReleaseHdc(dc); }
+            }
+            bitmap.Save(output, System.Drawing.Imaging.ImageFormat.Png);
+        }
+    }
     public static int Count(IntPtr window) {
         Point center;
         return Measure(window, out center);
@@ -175,6 +186,9 @@ try {
             if ($area -ge $MinArea -and $area -le $MaxArea) { Write-Host "Photo visible ($area sampled pixels)"; return }
             Start-Sleep -Milliseconds 180
         } while ([DateTime]::UtcNow -lt $deadline)
+        if ($env:RUNNER_TEMP) { [PhotoPixels]::SaveWindow($Handle, (Join-Path $env:RUNNER_TEMP 'renamer-window.png')) }
+        Write-Host "Checking HWND $Handle at $($MyInvocation.ScriptLineNumber), visible windows:"
+        [PhotoPixels]::Windows($app.Id).GetEnumerator() | Out-Host
         throw "Expected visible photo area between $MinArea and $MaxArea pixels, found $area"
     }
     Check-Image $app.MainWindowHandle 13000 19000
