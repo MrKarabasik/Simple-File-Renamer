@@ -35,16 +35,14 @@ public static class PhotoPixels {
         return windows;
     }
     [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int message, IntPtr wp, IntPtr lp);
-    public static void ClickPhoto(IntPtr list, bool twice) {
+    public static void DoubleClickPhoto(IntPtr list) {
         Point center;
         if (Measure(list, out center) == 0) throw new Exception("Photo is missing from the list");
         var position = (IntPtr)((center.Y << 16) | center.X);
         SendMessage(list, 0x0201, (IntPtr)1, position); // WM_LBUTTONDOWN
         SendMessage(list, 0x0202, IntPtr.Zero, position);
-        if (twice) {
-            SendMessage(list, 0x0203, (IntPtr)1, position); // WM_LBUTTONDBLCLK
-            PostMessage(list, 0x0202, IntPtr.Zero, position);
-        }
+        SendMessage(list, 0x0203, (IntPtr)1, position); // WM_LBUTTONDBLCLK
+        PostMessage(list, 0x0202, IntPtr.Zero, position);
     }
     public static int Count(IntPtr window) {
         Point center;
@@ -139,7 +137,7 @@ try {
     Check-Image $app.MainWindowHandle 3200 160000
     $null = Find-Control 'Выбрано 2 из 3' ([Windows.Automation.ControlType]::Text)
     $list = Find-Control 'Файлы' ([Windows.Automation.ControlType]::List)
-    [PhotoPixels]::ClickPhoto([IntPtr]$list.Current.NativeWindowHandle, $true)
+    [PhotoPixels]::DoubleClickPhoto([IntPtr]$list.Current.NativeWindowHandle)
     function Check-PhotoWindow {
         $until = [DateTime]::UtcNow.AddSeconds(12)
         do {
@@ -157,7 +155,6 @@ try {
         }
     }
     Check-PhotoWindow
-    [PhotoPixels]::ClickPhoto([IntPtr]$list.Current.NativeWindowHandle, $false)
     $open = Find-Control 'Просмотр' ([Windows.Automation.ControlType]::Button)
     $open.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
     Check-PhotoWindow
