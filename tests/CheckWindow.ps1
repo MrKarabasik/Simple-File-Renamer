@@ -74,20 +74,13 @@ public static class PhotoPixels {
         SendMessage(list, 0x0203, (IntPtr)1, position); // WM_LBUTTONDBLCLK
         PostMessage(list, 0x0202, IntPtr.Zero, position);
     }
-    public static void SaveWindow(IntPtr window, string output) {
-        Rect bounds;
-        if (!GetWindowRect(window, out bounds)) return;
-        using (var bitmap = new Bitmap(bounds.Right - bounds.Left, bounds.Bottom - bounds.Top)) {
-            using (var g = Graphics.FromImage(bitmap)) {
-                var dc = g.GetHdc();
-                try { PrintWindow(window, dc, 2); } finally { g.ReleaseHdc(dc); }
-            }
-            bitmap.Save(output, System.Drawing.Imaging.ImageFormat.Png);
-        }
-    }
     public static int Count(IntPtr window) {
         Point center;
         return Measure(window, out center);
+    }
+    static bool Matches(Color sample, Color reference) {
+        return Math.Abs(sample.R - reference.R) < 6 && Math.Abs(sample.G - reference.G) < 6 &&
+            Math.Abs(sample.B - reference.B) < 6;
     }
     static int Measure(IntPtr window, out Point center) {
         center = Point.Empty;
@@ -98,12 +91,17 @@ public static class PhotoPixels {
                 var dc = g.GetHdc();
                 try { PrintWindow(window, dc, 2); } finally { g.ReleaseHdc(dc); }
             }
+            var photo = Color.FromArgb(21, 179, 73);
+            var highlight = SystemColors.Highlight;
+            // Windows blends selected thumbnails halfway toward the system highlight color.
+            var selectedPhoto = Color.FromArgb((photo.R + highlight.R) / 2,
+                (photo.G + highlight.G) / 2, (photo.B + highlight.B) / 2);
             int area = 0;
             long sumX = 0, sumY = 0;
             for (int y = 1; y < bitmap.Height; y += 3)
                 for (int x = 1; x < bitmap.Width; x += 3) {
                     var c = bitmap.GetPixel(x, y);
-                    if (Math.Abs(c.R-21) < 6 && Math.Abs(c.G-179) < 6 && Math.Abs(c.B-73) < 6) { area++; sumX += x; sumY += y; }
+                    if (Matches(c, photo) || Matches(c, selectedPhoto)) { area++; sumX += x; sumY += y; }
                 }
             if (area != 0) center = new Point((int)(sumX/area), (int)(sumY/area));
             return area * 9;
@@ -186,9 +184,6 @@ try {
             if ($area -ge $MinArea -and $area -le $MaxArea) { Write-Host "Photo visible ($area sampled pixels)"; return }
             Start-Sleep -Milliseconds 180
         } while ([DateTime]::UtcNow -lt $deadline)
-        if ($env:RUNNER_TEMP) { [PhotoPixels]::SaveWindow($Handle, (Join-Path $env:RUNNER_TEMP 'renamer-window.png')) }
-        Write-Host "Checking HWND $Handle at $($MyInvocation.ScriptLineNumber), visible windows:"
-        [PhotoPixels]::Windows($app.Id).GetEnumerator() | Out-Host
         throw "Expected visible photo area between $MinArea and $MaxArea pixels, found $area"
     }
     Check-Image $app.MainWindowHandle 13000 19000
@@ -238,9 +233,6 @@ try {
     $open.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
     Check-PhotoWindow
     Set-View 'Список'
-    # Windows tints the highlighted photo. Highlight a text file before measuring the thumbnail's source color.
-    $textFile = Find-Control 'a.txt' ([Windows.Automation.ControlType]::ListItem)
-    $textFile.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
     Check-Image $app.MainWindowHandle 450 1000
     Set-Text 'Совпадение' 'absent'
     Set-Text 'Имя файла' 'test-$&$&-$nn'
