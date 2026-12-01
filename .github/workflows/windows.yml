@@ -1,0 +1,22 @@
+name: Windows build
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet run --project tests/RenamerChecks.csproj -c Release
+      - run: dotnet publish src/SimpleFileRenamer.csproj -c Release -o dist
+      - name: Check published Windows application
+        shell: powershell
+        run: ./tests/CheckWindow.ps1 -Executable ./dist/Simple-File-Renamer.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Simple-File-Renamer-win-x64
+          path: dist/Simple-File-Renamer.exe
+          if-no-files-found: error
