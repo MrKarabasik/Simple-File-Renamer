@@ -13,7 +13,7 @@
     <DebugType>embedded</DebugType>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>1.3.0</Version>
+    <Version>1.3.1</Version>
     <AssemblyName>Simple-File-Renamer-$(Version)</AssemblyName>
     <Product>Simple File Renamer</Product>
     <ApplicationIcon>Assets/App.ico</ApplicationIcon>

@@ -10,6 +10,7 @@ internal sealed class MainForm : Form
     private readonly CheckBox extension = new() { AutoSize = true, Anchor = AnchorStyles.Left };
     private readonly NumericUpDown start = new() { Minimum = 0, Maximum = int.MaxValue, Value = 1, Width = 108 };
     private readonly PhotoFileList filesView = new();
+    private readonly FileSelectionHeader selectionHeader;
     private readonly Label summary = new() { AutoSize = true, Anchor = AnchorStyles.Left };
     private readonly Label result = new() { AutoSize = true, Anchor = AnchorStyles.Left };
     private readonly ToolTip help = new();
@@ -82,12 +83,21 @@ internal sealed class MainForm : Form
         toolbar.Controls.Add(languagePicker);
         layout.Controls.Add(toolbar, 0, 0);
 
+        selectionHeader = new FileSelectionHeader(filesView);
+        selectionHeader.Click += (_, _) => SetChecked(selectionHeader.CheckState != CheckState.Checked);
+        var fileArea = new Panel { Dock = DockStyle.Fill, Margin = filesView.Margin };
+        fileArea.Controls.Add(filesView);
+        fileArea.Controls.Add(selectionHeader);
+        selectionHeader.BringToFront();
+
         var currentColumn = filesView.Columns.Add("");
         var targetColumn = filesView.Columns.Add("");
         var statusColumn = filesView.Columns.Add("");
         translations.Add(() =>
         {
             filesView.AccessibleName = UiText.Files.Value;
+            selectionHeader.AccessibleName = UiText.ToggleAllFiles.Value;
+            help.SetToolTip(selectionHeader, UiText.ToggleAllFiles.Value);
             currentColumn.Text = UiText.CurrentName.Value;
             targetColumn.Text = UiText.NewName.Value;
             statusColumn.Text = UiText.Status.Value;
@@ -95,7 +105,7 @@ internal sealed class MainForm : Form
         filesView.SizeChanged += (_, _) => ResizeColumns();
         filesView.ItemChecked += (_, _) => { if (!updating) RefreshPreview(); };
         filesView.PreviewRequested += ShowPhoto;
-        layout.Controls.Add(filesView, 0, 1);
+        layout.Controls.Add(fileArea, 0, 1);
 
         var selection = Flow();
         selection.Controls.Add(ButtonFor(UiText.SelectAll, () => SetChecked(true)));
@@ -253,6 +263,7 @@ internal sealed class MainForm : Form
         UpdateList(() =>
         {
             filesView.SetDisplayMode(mode);
+            selectionHeader.UpdatePosition();
             ResizeColumns();
             filesView.FocusedItem?.EnsureVisible();
         });
@@ -371,7 +382,11 @@ internal sealed class MainForm : Form
             }
         }
         finally { filesView.EndUpdate(); }
-        summary.Text = UiText.SelectedCount.Format(preview.Count(row => row.State != RowState.Unselected), preview.Length);
+        int selected = preview.Count(row => row.State != RowState.Unselected);
+        selectionHeader.Enabled = preview.Length != 0;
+        selectionHeader.CheckState = selected == 0 ? CheckState.Unchecked
+            : selected == preview.Length ? CheckState.Checked : CheckState.Indeterminate;
+        summary.Text = UiText.SelectedCount.Format(selected, preview.Length);
     }
 
     private void SetResult(UiString message, int number = 0)

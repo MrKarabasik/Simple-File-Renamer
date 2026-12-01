@@ -9,7 +9,7 @@ Under **Assets**, download the `.exe` with the version number in its name and ru
 ## Rename files
 
 1. Click **Choose folder…** to load the files directly inside a folder. This replaces the current list and skips subfolders. To append files, click **Add files…** or drag files or a folder from File Explorer into the window.
-2. Check the files you want to rename. Enter a name or pattern in **File name**. Use **Match** if you want to replace part of the name.
+2. Check the files you want to rename. In **List** view, click the checkbox next to **Current name** to check or uncheck all files at once. A dash means some files are checked. Enter a name or pattern in **File name**. Use **Match** if you want to replace part of the name.
 3. Review the proposed names on the tiles or in the **New name** column in **List** view. Click **Rename** to apply the changes. Each file stays in its original folder.
 
 Use the **Language** menu to switch between English and Russian at any time. The app remembers your choice. On first launch it uses Russian on a Russian-language Windows installation and English otherwise.

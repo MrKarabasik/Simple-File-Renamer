@@ -65,6 +65,17 @@ public static class PhotoPixels {
             } finally { DestroyIcon(source); }
         }
     }
+    public static void ClickHeaderCheckbox(IntPtr list, IntPtr checkbox) {
+        var header = SendMessage(list, 0x101F, IntPtr.Zero, IntPtr.Zero); // LVM_GETHEADER
+        Rect cell, box;
+        if (!GetWindowRect(header, out cell) || !GetWindowRect(checkbox, out box) ||
+            box.Left < cell.Left || box.Top < cell.Top || box.Bottom > cell.Bottom ||
+            box.Right > cell.Left + SendMessage(list, 0x101D, IntPtr.Zero, IntPtr.Zero).ToInt32()) // LVM_GETCOLUMNWIDTH
+            throw new Exception("Selection checkbox is outside the first column header");
+        var center = (IntPtr)(((box.Bottom - box.Top) / 2 << 16) | ((box.Right - box.Left) / 2));
+        SendMessage(checkbox, 0x0201, (IntPtr)1, center); // WM_LBUTTONDOWN
+        SendMessage(checkbox, 0x0202, IntPtr.Zero, center); // WM_LBUTTONUP
+    }
     public static void DoubleClickPhoto(IntPtr list) {
         Point center;
         if (Measure(list, out center) == 0) throw new Exception("Photo is missing from the list");
@@ -168,6 +179,14 @@ try {
         $picker = Find-Control 'languagePicker' ([Windows.Automation.ControlType]::ComboBox) ([Windows.Automation.AutomationElement]::AutomationIdProperty)
         Select-Option $picker $Name
     }
+    function Check-Header([string]$state) {
+        $element = Find-Control 'fileSelectionHeader' ([Windows.Automation.ControlType]::CheckBox) ([Windows.Automation.AutomationElement]::AutomationIdProperty)
+        $toggle = $element.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern)
+        if ($toggle.Current.ToggleState.ToString() -ne $state) {
+            throw "Expected header checkbox state $state, found $($toggle.Current.ToggleState)"
+        }
+        return $element
+    }
     function Check-Image([IntPtr]$Handle, [int]$MinArea, [int]$MaxArea) {
         $deadline = [DateTime]::UtcNow.AddSeconds(12)
         do {
@@ -181,15 +200,32 @@ try {
     Set-Language 'Русский'
     Set-View 'Список'
     Check-Image $app.MainWindowHandle 450 1000
+    $header = Check-Header 'On'
+    $fileList = Find-Control 'Файлы' ([Windows.Automation.ControlType]::List)
+    function Click-Header {
+        [PhotoPixels]::ClickHeaderCheckbox([IntPtr]$fileList.Current.NativeWindowHandle, [IntPtr]$header.Current.NativeWindowHandle)
+    }
+    Click-Header
+    $null = Find-Control 'Выбрано 0 из 3' ([Windows.Automation.ControlType]::Text)
+    $null = Check-Header 'Off'
+    Click-Header
+    $null = Find-Control 'Выбрано 3 из 3' ([Windows.Automation.ControlType]::Text)
+    $null = Check-Header 'On'
     $skip = Find-Control 'b.txt' ([Windows.Automation.ControlType]::ListItem)
     $skip.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle()
     $null = Find-Control 'Выбрано 2 из 3' ([Windows.Automation.ControlType]::Text)
+    $null = Check-Header 'Indeterminate'
+    Click-Header
+    $null = Find-Control 'Выбрано 3 из 3' ([Windows.Automation.ControlType]::Text)
+    $skip.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle()
     Set-Text 'Совпадение' 'absent'
     Set-Text 'Имя файла' 'test-$&$&-$nn'
     Set-Language 'English'
     Check-Image $app.MainWindowHandle 450 1000
     $null = Find-Control '2 of 3 selected' ([Windows.Automation.ControlType]::Text)
     $null = Find-Control 'Ready to rename: 2' ([Windows.Automation.ControlType]::Text)
+    $header = Check-Header 'Indeterminate'
+    if ($header.Current.Name -ne 'Check or uncheck all files') { throw 'Header checkbox did not switch language' }
     $null = Find-Control 'Replace extension' ([Windows.Automation.ControlType]::CheckBox)
     foreach ($field in @(@{Name='Match'; Value='absent'}, @{Name='File name'; Value='test-$&$&-$nn'})) {
         $edit = Find-Control $field.Name ([Windows.Automation.ControlType]::Edit)
@@ -266,6 +302,10 @@ try {
     $window = Wait-MainWindow $app
     $null = Find-Control 'Язык' ([Windows.Automation.ControlType]::ComboBox)
     $null = Find-Control 'Переименовать' ([Windows.Automation.ControlType]::Button)
+    Set-View 'Список'
+    $header = Check-Header 'Off'
+    if ($header.Current.IsEnabled) { throw 'Header checkbox was enabled in an empty list' }
+    Write-Output 'Verified the header checkbox position and all, none, mixed and empty states.'
     Write-Output 'Verified live localization, preserved input and checked files, localized preview and results, and language persistence.'
     Write-Output 'Verified real photo pixels in tiles, list and enlarged preview. Selection, image contents and numbering survived the view switches and rename.'
 }

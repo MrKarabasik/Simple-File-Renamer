@@ -42,7 +42,6 @@ internal sealed class PhotoFileList : ListView
         DoubleBuffered = true;
         // Keep native checkbox, text, focus and selection painting; request photos only for painted items.
         OwnerDraw = true;
-        DrawColumnHeader += (_, e) => e.DrawDefault = true;
         DrawSubItem += (_, e) => e.DrawDefault = true;
         DrawItem += (_, e) => { e.DrawDefault = true; RequestImage(e.Item); };
         foreach (var mode in Modes) InitImages(mode.Thumbnails);
@@ -141,6 +140,8 @@ internal sealed class PhotoFileList : ListView
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern IntPtr SendMessage(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam);
+
+    internal nint HeaderHandle => SendMessage(Handle, 0x101F, 0, 0); // LVM_GETHEADER
 
     internal void SetDisplayMode(DisplayMode mode)
     {

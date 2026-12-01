@@ -25,6 +25,7 @@ internal static class UiText
     internal static readonly UiString CurrentName = new("Текущее имя", "Current name");
     internal static readonly UiString NewName = new("Новое имя", "New name");
     internal static readonly UiString Status = new("Состояние", "Status");
+    internal static readonly UiString ToggleAllFiles = new("Отметить все файлы или снять отметки", "Check or uncheck all files");
     internal static readonly UiString SelectAll = new("Выбрать все", "Select all");
     internal static readonly UiString ClearSelection = new("Снять выбор", "Clear selection");
     internal static readonly UiString ClearList = new("Очистить список", "Clear list");
