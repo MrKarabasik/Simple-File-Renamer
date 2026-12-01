@@ -6,7 +6,7 @@ try
 {
     Run("Literal replacement, case and empty replacement", dir =>
     {
-        var files = Make(dir, "лето.лето.txt", "Лето.txt", "x$NN.txt");
+        var files = Make(dir, "лето.лето.txt", "Лето-2.txt", "x$NN.txt");
         Names(RenamePlan.Build(files, new("лето", "осень", false)), "осень.осень.txt", null, null);
         Names(RenamePlan.Build(files, new("лето.", "", false)), "лето.txt", null, null);
         Names(RenamePlan.Build(files, new("$NN", "Z", false)), null, null, "xZ.txt");
@@ -51,6 +51,8 @@ try
         var files = Make(dir, "a.txt", "Фото.txt");
         var other = Make(Directory.CreateDirectory(Path.Combine(dir, "other")).FullName, "a.txt");
         Names(RenamePlan.Build([files[0], other[0]], new("", "Фото", false)), "Фото (1).txt", "Фото.txt");
+        if (OperatingSystem.IsWindows())
+            Names(RenamePlan.Build(files[..1], new("", "фото", false)), "фото (1).txt");
     });
     Run("Explicit unique names take priority over generated suffixes", dir =>
     {

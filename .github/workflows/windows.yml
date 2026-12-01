@@ -11,7 +11,7 @@ jobs:
           GIT_DEFAULT_HASH: sha256
         with:
           persist-credentials: false
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '10.0.x'
       - run: dotnet run --project tests/RenamerChecks.csproj -c Release
@@ -19,7 +19,7 @@ jobs:
       - name: Check published Windows application
         shell: powershell
         run: ./tests/CheckWindow.ps1 -Executable ./dist/Simple-File-Renamer.exe
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: Simple-File-Renamer-win-x64
           path: dist/Simple-File-Renamer.exe
