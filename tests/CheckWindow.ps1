@@ -4,6 +4,32 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
 Add-Type -AssemblyName System.Drawing
+Add-Type @'
+using System;
+using System.Text;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+public static class DesktopWindows {
+    delegate bool Visitor(IntPtr hwnd, IntPtr param);
+    [DllImport("user32.dll")] static extern bool EnumWindows(Visitor visitor, IntPtr param);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out int processId);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr hwnd, StringBuilder title, int size);
+    public static Dictionary<string, IntPtr> For(int pid) {
+        var result = new Dictionary<string, IntPtr>();
+        EnumWindows(delegate(IntPtr hwnd, IntPtr param) {
+            int processId;
+            GetWindowThreadProcessId(hwnd, out processId);
+            if (pid == processId) {
+                var name = new StringBuilder(512);
+                GetWindowText(hwnd, name, name.Capacity);
+                if (name.Length > 0) result[name.ToString()] = hwnd;
+            }
+            return true;
+        }, IntPtr.Zero);
+        return result;
+    }
+}
+'@
 
 function Wait-For([string]$description, [scriptblock]$probe) {
     $deadline = [DateTime]::UtcNow.AddSeconds(35)
@@ -13,7 +39,8 @@ function Wait-For([string]$description, [scriptblock]$probe) {
         if ($app.HasExited) { throw "Application exited while waiting for $description ($($app.ExitCode))" }
         Start-Sleep -Milliseconds 150
     } while ([DateTime]::UtcNow -lt $deadline)
-    throw "Timed out waiting for $description"
+    $titles = [DesktopWindows]::For($app.Id).Keys -join ', '
+    throw "Timed out waiting for $description. Application windows: $titles"
 }
 function Find-Element($parent, $property, $value) {
     $condition = [Windows.Automation.PropertyCondition]::new($property, $value)
@@ -27,10 +54,8 @@ function Click-Control([string]$id) {
 }
 function Dialog([string]$title) {
     Wait-For $title {
-        $byProcess = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ProcessIdProperty, $app.Id)
-        $byTitle = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty, $title)
-        $condition = [Windows.Automation.AndCondition]::new($byProcess,$byTitle)
-        [Windows.Automation.AutomationElement]::RootElement.FindFirst([Windows.Automation.TreeScope]::Children, $condition)
+        $handles = [DesktopWindows]::For($app.Id)
+        if ($handles.ContainsKey($title)) { [Windows.Automation.AutomationElement]::FromHandle($handles[$title]) }
     }
 }
 $work = Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString())
@@ -69,11 +94,11 @@ try {
     Click-Control 'AboutButton'
     $about = Dialog 'About'
     $null = Wait-For 'Version 2.0 in About' { Find-Element $about $byName 'Version 2.0' }
-    $about.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close()
+    (Find-Element $about $byName 'Close').GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
     Click-Control 'PreviewButton'
     $preview = Dialog ('Preview ' + [char]0x2014 + ' a.png')
     $null = Wait-For 'decoded photo' { Find-Element $preview $byName 'Preview of a.png' }
-    $preview.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close()
+    (Find-Element $preview $byName 'Close').GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
 
     (Control 'PatternBox').GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue('test-$&$&-$nn')
     Click-Control 'NoneButton'
