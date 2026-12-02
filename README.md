@@ -4,15 +4,15 @@ Simple File Renamer is an offline desktop app for renaming a batch of files. See
 
 | Download | How to run |
 | --- | --- |
-| [Windows x64 · 2.0 Preview 1](https://github.com/MrKarabasik/Simple-File-Renamer/releases/download/v2.0.0-preview.1/Simple-File-Renamer-2.0.0-preview.1.exe) | Download the EXE and double-click it on Windows 10 or 11. |
-| [Linux x86_64 · 2.0 Preview 1](https://github.com/MrKarabasik/Simple-File-Renamer/releases/download/v2.0.0-preview.1/Simple-File-Renamer-2.0.0-preview.1-x86_64.AppImage) | In the file properties, allow execution as a program and open the AppImage. |
+| [Windows x64 · 2.0 Preview 2](https://github.com/MrKarabasik/Simple-File-Renamer/releases/download/v2.0.0-preview.2/Simple-File-Renamer-2.0.0-preview.2.exe) | Download the EXE and double-click it on Windows 10 or 11. |
+| [Linux x86_64 · 2.0 Preview 2](https://github.com/MrKarabasik/Simple-File-Renamer/releases/download/v2.0.0-preview.2/Simple-File-Renamer-2.0.0-preview.2-x86_64.AppImage) | In the file properties, allow execution as a program and open the AppImage. |
 | [Stable Windows release](https://github.com/MrKarabasik/Simple-File-Renamer/releases/latest) | Download the versioned EXE under **Assets**. |
 
 Both preview builds include the .NET runtime. The Linux build targets a glibc-based x86_64 desktop with X11 or XWayland. You can also launch it from a terminal:
 
 ```sh
-chmod +x Simple-File-Renamer-2.0.0-preview.1-x86_64.AppImage
-./Simple-File-Renamer-2.0.0-preview.1-x86_64.AppImage
+chmod +x Simple-File-Renamer-2.0.0-preview.2-x86_64.AppImage
+./Simple-File-Renamer-2.0.0-preview.2-x86_64.AppImage
 ```
 
 If your desktop cannot mount AppImages with FUSE, add `--appimage-extract-and-run` to the launch command.
@@ -39,7 +39,7 @@ Drag the divider between **Options** and **Files** to change their widths. Doubl
 
 **Match** searches for literal, case-sensitive text and replaces every occurrence with the value of **File name**. Leave **File name** empty to remove the matched text. Tags in **Match** are plain text.
 
-Use the arrow buttons to insert a counter and **Start at** to set its first value. Each `N` or `n` adds a digit of minimum width. For example, `$NN` produces `01` through `99`, then `100`. The counter follows the checked files that match. If a resulting name is already in use in that folder, the app adds a suffix such as ` (1)`, skipping occupied names.
+Use **Numbering ↑** to count from the bottom or **Numbering ↓** to count from the top. Enter the first number in **Start counting from**. Each `N` or `n` adds a digit of minimum width. For example, `$NN` produces `01` through `99`, then `100`. The counter follows the checked files that match. If a resulting name is already in use in that folder, the app adds a suffix such as ` (1)`, skipping occupied names.
 
 The app preserves the final extension by default. Check **Replace extension** to include it in the rename. With that option enabled, `Archive` produces a file without an extension and `Archive.png` sets the extension to `.png`. Changing an extension preserves the file contents. Both builds check proposed names for compatibility with Windows naming rules.
 

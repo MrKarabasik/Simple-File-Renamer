@@ -8,6 +8,7 @@ public sealed class FileEntry : INotifyPropertyChanged
     private string path;
     private bool isChecked = true, highlighted;
     private string newName = "—", status = "", tileDetail = "";
+    private RowState state;
 
     internal FileEntry(string path) => this.path = path;
     public string Path => path;
@@ -20,6 +21,7 @@ public sealed class FileEntry : INotifyPropertyChanged
     public bool Highlighted { get => highlighted; internal set => Set(ref highlighted, value); }
     public string NewName => newName;
     public string Status => status;
+    public string StatusKind => state.ToString();
     public string TileDetail => tileDetail;
     internal event Action? CheckedChanged;
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -31,6 +33,7 @@ public sealed class FileEntry : INotifyPropertyChanged
 
     internal void Show(PreviewRow row)
     {
+        Set(ref state, row.State, nameof(StatusKind));
         Set(ref newName, row.Target == null ? "—" : System.IO.Path.GetFileName(row.Target), nameof(NewName));
         var message = row.State switch
         {

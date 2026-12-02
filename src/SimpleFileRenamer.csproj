@@ -12,7 +12,7 @@
     <DebugType>embedded</DebugType>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>2.0.0-preview.1</Version>
+    <Version>2.0.0-preview.2</Version>
     <AssemblyName>Simple-File-Renamer-$(Version)</AssemblyName>
     <RootNamespace>SimpleFileRenamer</RootNamespace>
     <Product>Simple File Renamer</Product>

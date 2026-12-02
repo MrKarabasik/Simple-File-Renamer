@@ -41,6 +41,7 @@ public partial class MainWindow : Window
         Workbench.ColumnDefinitions[2].MinWidth = 349;
         Workbench.SizeChanged += (_, _) => ResizePanes();
         CurrentButton.SizeChanged += (_, _) => ResizePanes();
+        NumberButtons.SizeChanged += (_, _) => ResizePanes();
         Divider.DragCompleted += (_, _) => SaveWidth();
         Divider.KeyUp += (_, _) => SaveWidth();
         Divider.DoubleTapped += (_, _) => { preferredRatio = null; AppLanguage.Save("split", ""); ResizePanes(); };
@@ -89,7 +90,8 @@ public partial class MainWindow : Window
         var left = Workbench.ColumnDefinitions[0];
         double available = Workbench.Bounds.Width - 14;
         if (available < 400 || CurrentButton.Bounds.Width <= 0) return;
-        left.MinWidth = Math.Ceiling(CurrentButton.Bounds.Width) + 36 + 12;
+        double numberingWidth = UpButton.DesiredSize.Width + NumberButtons.Spacing + DownButton.DesiredSize.Width;
+        left.MinWidth = Math.Ceiling(Math.Max(CurrentButton.Bounds.Width, numberingWidth)) + 36 + 12;
         double max = Math.Max(left.MinWidth, available - Workbench.ColumnDefinitions[2].MinWidth);
         left.Width = new GridLength(Math.Clamp(preferredRatio * available ?? Math.Clamp(available * .24, 235, 324), left.MinWidth, max));
     }

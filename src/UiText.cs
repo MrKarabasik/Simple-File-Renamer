@@ -42,7 +42,7 @@ internal static class UiText
     internal static readonly UiString NumberUp = new("Нумерация снизу вверх", "Number from bottom to top");
     internal static readonly UiString NumberDownHint = new("Сверху вниз ($NN). Число букв N задаёт разрядность.", "Number from top to bottom ($NN). Add more N letters for more digits.");
     internal static readonly UiString NumberUpHint = new("Снизу вверх ($nn). Число букв n задаёт разрядность.", "Number from bottom to top ($nn). Add more n letters for more digits.");
-    internal static readonly UiString StartAt = new("Начать с", "Start at");
+    internal static readonly UiString StartAt = new("Начать отсчёт с", "Start counting from");
     internal static readonly UiString NameTagHint = new("Если в поле «Имя файла» задан тег текущего значения ($&$&), то поле «Совпадение» не учитывается.", "When File name contains the current name tag ($&$&), the Match field is ignored.");
     internal static readonly UiString Rename = new("Переименовать", "Rename");
 
@@ -87,7 +87,7 @@ internal static class UiText
     internal static readonly UiString TagName = new("Текущее имя без расширения. Тег можно повторять. Если он есть в шаблоне, поле «Совпадение» игнорируется.", "Inserts the current name without its extension. Repeat the tag to repeat the name. This tag overrides Match.");
     internal static readonly UiString TagDown = new("Нумерация выбранных файлов сверху вниз.", "Numbers checked files from top to bottom.");
     internal static readonly UiString TagUp = new("Нумерация выбранных файлов снизу вверх.", "Numbers checked files from bottom to top.");
-    internal static readonly UiString Digits = new("Число букв задаёт минимум цифр: $N → 1, $NN → 01, $NNN → 001. Начало задаётся в поле «Начать с». В поле «Совпадение» теги — обычный текст.", "The number of letters sets the minimum width: $N → 1, $NN → 01, $NNN → 001. Start at sets the first number. Tags in Match are plain text.");
+    internal static readonly UiString Digits = new("Число букв задаёт минимум цифр: $N → 1, $NN → 01, $NNN → 001. Начало задаётся в поле «Начать отсчёт с». В поле «Совпадение» теги — обычный текст.", "The number of letters sets the minimum width: $N → 1, $NN → 01, $NNN → 001. Enter the first number in Start counting from. Tags in Match are plain text.");
     internal static readonly UiString Repository = new("Репозиторий на GitHub", "GitHub repository");
     internal static readonly UiString Close = new("Закрыть", "Close");
     internal static readonly UiString EmptyTitle = new("Перетащите файлы или папку сюда", "Drop files or a folder here");

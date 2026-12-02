@@ -1,18 +1,16 @@
-## Simple File Renamer 2.0 Preview 1
+## Simple File Renamer 2.0 Preview 2
 
-This is the first desktop preview for **Windows and Linux**. Both builds use the new Avalonia interface and include the .NET runtime.
-
-- Resize the **Options** and **Files** panes by dragging the divider. Double-click it to restore the default width.
-- Preview photos in four tile sizes or switch to the table. Use the table header checkbox to select or clear the whole list.
-- Switch between English and Russian, and between system, light and dark themes.
-- Find the blue input-field icon in the application and its window. **About** shows version **2.0** and explains the current-name and numbering tags.
+- Text, placeholders and the caret are vertically centered in the input fields.
+- **Numbering ↑** inserts a bottom-to-top counter. **Numbering ↓** inserts a top-to-bottom counter.
+- **Start counting from** is a number field next to its label. Type the first number directly.
+- Table rows now show a colored status label. Ready files are green, errors red, unmatched files amber, unchanged names purple, waiting files blue, and skipped files gray. Light and dark themes have their own palettes.
 
 ### Downloads
 
 | Platform | File | Launch |
 | --- | --- | --- |
-| Windows 10/11 x64 | `Simple-File-Renamer-2.0.0-preview.1.exe` | Double-click the EXE. |
-| Linux x86_64 | `Simple-File-Renamer-2.0.0-preview.1-x86_64.AppImage` | Allow execution in the file properties, then open the AppImage. |
+| Windows 10/11 x64 | `Simple-File-Renamer-2.0.0-preview.2.exe` | Double-click the EXE. |
+| Linux x86_64 | `Simple-File-Renamer-2.0.0-preview.2-x86_64.AppImage` | Allow execution in the file properties, then open the AppImage. |
 
 Linux requires a glibc-based desktop with X11 or XWayland. If FUSE mounting is unavailable, run the AppImage with `--appimage-extract-and-run`.
 

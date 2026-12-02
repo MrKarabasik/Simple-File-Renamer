@@ -38,10 +38,15 @@ xdotool windowfocus "$window"
 # The first tile is the photo and the second is b.txt. Leave the text file unchecked.
 click 615 152
 click 125 343
-xdotool type --clearmodifiers 'test-$&$&-$nn'
+xdotool type --clearmodifiers 'test-$&$&-'
+click 90 425
+click 185 468
+xdotool key ctrl+a
+xdotool type --clearmodifiers '12'
+xdotool key Tab
 click 1070 700
-for i in {1..40}; do [[ -f "$sandbox/files/test-a-01.png" ]] && break; sleep .2; done
-test -f "$sandbox/files/test-a-01.png"
+for i in {1..40}; do [[ -f "$sandbox/files/test-a-12.png" ]] && break; sleep .2; done
+test -f "$sandbox/files/test-a-12.png"
 test ! -e "$sandbox/files/a.png"
 test "$(cat "$sandbox/files/b.txt")" = keep
 test "$(cat "$sandbox/files/sub/c.txt")" = nested
