@@ -6,34 +6,34 @@ internal static class AppLanguage
 {
     private static readonly string SettingsDirectory = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SimpleFileRenamer");
-    private static readonly string SettingsFile = Path.Combine(SettingsDirectory, "language.txt");
-
-    internal static void Initialize()
+    internal static string? Read(string key)
     {
-        string language = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ru" ? "ru" : "en";
-        try
-        {
-            string? saved = File.Exists(SettingsFile) ? File.ReadAllText(SettingsFile).Trim() : null;
-            if (saved is "ru" or "en") language = saved;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-        Use(language);
+        try { return File.ReadAllText(Path.Combine(SettingsDirectory, key + ".txt")).Trim(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
     }
 
-    internal static void Select(string language)
+    internal static void Save(string key, string value)
     {
-        Use(language);
         try
         {
             Directory.CreateDirectory(SettingsDirectory);
-            File.WriteAllText(SettingsFile, language);
+            File.WriteAllText(Path.Combine(SettingsDirectory, key + ".txt"), value);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
+
+    internal static void Initialize()
+    {
+        string? saved = Read("language");
+        Use(saved is "en" or "ru" ? saved : CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ru" ? "ru" : "en");
+    }
+
+    internal static void Select(string language) { Use(language); Save("language", language); }
 
     private static void Use(string language)
     {
         var culture = CultureInfo.GetCultureInfo(language);
+        UiString.Culture = culture;
         CultureInfo.DefaultThreadCurrentUICulture = culture;
         CultureInfo.CurrentUICulture = culture;
     }

@@ -85,6 +85,20 @@ try
         Check(shallow.Select(Path.GetFileName).SequenceEqual(["a2.txt", "a10.txt"]));
         Check(FileBatch.Collect([dir, nested[0].Path], errors).Count == 3 && errors.Count == 0);
     });
+    if (OperatingSystem.IsLinux())
+    {
+        Run("Distinct Linux names and UTF-8 length", dir =>
+        {
+            var files = Make(dir, "a.txt", "A.txt");
+            List<string> errors = [];
+            Check(FileBatch.Collect([dir], errors).Count == 2 && errors.Count == 0);
+            Check(RenamePlan.Build(files, new("", new string('я', 128), true)).All(r => r.State == RowState.Invalid));
+            var rows = RenamePlan.Build(files, new("", "new-$&$&", false));
+            Check(FileBatch.Apply(rows).Error is null);
+            Check(File.ReadAllText(Path.Combine(dir, "new-a.txt")) == "a.txt");
+            Check(File.ReadAllText(Path.Combine(dir, "new-A.txt")) == "A.txt");
+        });
+    }
     Run("Swap, case-only rename and contents", dir =>
     {
         var files = Make(dir, "1.txt", "2.txt");

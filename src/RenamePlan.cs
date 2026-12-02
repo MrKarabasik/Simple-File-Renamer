@@ -11,7 +11,7 @@ internal sealed record PreviewRow(string Source, string? Target, RowState State,
 internal static class RenamePlan
 {
     internal const string NameTag = "$&$&";
-    internal static readonly StringComparer FileNames = StringComparer.OrdinalIgnoreCase;
+    internal static readonly StringComparer FileNames = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
 
     private static readonly Regex Tokens = new(@"\$&\$&|\$N+|\$n+", RegexOptions.CultureInvariant);
     private static readonly Regex Devices = new(
@@ -28,7 +28,7 @@ internal static class RenamePlan
     private static UiString? NameError(string name)
     {
         if (name.Length == 0) return UiText.EmptyName;
-        if (name.Length > 255) return UiText.LongName;
+        if (name.Length > 255 || (OperatingSystem.IsLinux() && System.Text.Encoding.UTF8.GetByteCount(name) > 255)) return UiText.LongName;
         if (name.Any(c => c < 32 || "<>:\"/\\|?*".Contains(c))) return UiText.InvalidCharacter;
         if (name.EndsWith('.') || name.EndsWith(' ')) return UiText.InvalidEnding;
         if (Devices.IsMatch(name.Split('.')[0].TrimEnd(' '))) return UiText.ReservedName;

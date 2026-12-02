@@ -1,5 +1,19 @@
-## What's new in 1.3.1
+## Simple File Renamer 2.0 Preview 1
 
-In **List** view, the **Current name** column now has a checkbox that checks or unchecks every file in one click. A dash shows that only some files are checked. Click the dash to check them all.
+This is the first desktop preview for **Windows and Linux**. Both builds use the new Avalonia interface and include the .NET runtime.
 
-Download **Simple-File-Renamer-1.3.1.exe** under **Assets** and run it on Windows 10 or 11 (x64). No installation is required.
+- Resize the **Options** and **Files** panes by dragging the divider. Double-click it to restore the default width.
+- Preview photos in four tile sizes or switch to the table. Use the table header checkbox to select or clear the whole list.
+- Switch between English and Russian, and between system, light and dark themes.
+- Find the blue input-field icon in the application and its window. **About** shows version **2.0** and explains the current-name and numbering tags.
+
+### Downloads
+
+| Platform | File | Launch |
+| --- | --- | --- |
+| Windows 10/11 x64 | `Simple-File-Renamer-2.0.0-preview.1.exe` | Double-click the EXE. |
+| Linux x86_64 | `Simple-File-Renamer-2.0.0-preview.1-x86_64.AppImage` | Allow execution in the file properties, then open the AppImage. |
+
+Linux requires a glibc-based desktop with X11 or XWayland. If FUSE mounting is unavailable, run the AppImage with `--appimage-extract-and-run`.
+
+[Download stable Windows version 1.3.1](https://github.com/MrKarabasik/Simple-File-Renamer/releases/tag/v1.3.1)

@@ -4,9 +4,10 @@ namespace SimpleFileRenamer;
 
 internal sealed record UiString(string Russian, string English)
 {
-    internal string Value => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ru" ? Russian : English;
+    internal static CultureInfo Culture { get; set; } = CultureInfo.CurrentUICulture;
+    internal string Value => Culture.TwoLetterISOLanguageName == "ru" ? Russian : English;
 
-    internal string Format(params object[] values) => string.Format(CultureInfo.CurrentUICulture, Value, values);
+    internal string Format(params object[] values) => string.Format(Culture, Value, values);
 }
 
 internal static class UiText
@@ -20,7 +21,7 @@ internal static class UiText
     internal static readonly UiString LargeTiles = new("Крупная плитка", "Large tiles");
     internal static readonly UiString MediumTiles = new("Обычная плитка", "Medium tiles");
     internal static readonly UiString SmallTiles = new("Мелкая плитка", "Small tiles");
-    internal static readonly UiString List = new("Список", "List");
+    internal static readonly UiString List = new("Таблица", "Table");
     internal static readonly UiString Files = new("Файлы", "Files");
     internal static readonly UiString CurrentName = new("Текущее имя", "Current name");
     internal static readonly UiString NewName = new("Новое имя", "New name");
@@ -69,8 +70,27 @@ internal static class UiText
     internal static readonly UiString FixNames = new("Исправьте имена, отмеченные в списке.", "Fix the names marked in the list.");
     internal static readonly UiString RenameFailed = new("Не удалось завершить переименование", "Could not finish renaming");
     internal static readonly UiString EmptyName = new("Пустое имя файла", "File name is empty");
-    internal static readonly UiString LongName = new("Имя длиннее 255 символов", "File name exceeds 255 characters");
+    internal static readonly UiString LongName = new("Слишком длинное имя файла", "File name is too long");
     internal static readonly UiString InvalidCharacter = new("Недопустимый символ в имени", "Invalid character in file name");
     internal static readonly UiString InvalidEnding = new("Точка или пробел в конце имени", "File name ends with a period or space");
     internal static readonly UiString ReservedName = new("Служебное имя Windows", "Reserved Windows file name");
+    internal static readonly UiString Options = new("Параметры", "Options");
+    internal static readonly UiString Theme = new("Тема", "Theme");
+    internal static readonly UiString SystemTheme = new("Системная", "System");
+    internal static readonly UiString LightTheme = new("Светлая", "Light");
+    internal static readonly UiString DarkTheme = new("Тёмная", "Dark");
+    internal static readonly UiString About = new("О программе", "About");
+    internal static readonly UiString VersionLabel = new("Версия {0}", "Version {0}");
+    internal static readonly UiString Summary = new("Групповое переименование файлов с предпросмотром.", "Batch rename files with a preview of the results.");
+    internal static readonly UiString Numbering = new("Нумерация", "Numbering");
+    internal static readonly UiString TagGuide = new("Теги в поле «Имя файла»", "Tags in the File name field");
+    internal static readonly UiString TagName = new("Текущее имя без расширения. Тег можно повторять. Если он есть в шаблоне, поле «Совпадение» игнорируется.", "Inserts the current name without its extension. Repeat the tag to repeat the name. This tag overrides Match.");
+    internal static readonly UiString TagDown = new("Нумерация выбранных файлов сверху вниз.", "Numbers checked files from top to bottom.");
+    internal static readonly UiString TagUp = new("Нумерация выбранных файлов снизу вверх.", "Numbers checked files from bottom to top.");
+    internal static readonly UiString Digits = new("Число букв задаёт минимум цифр: $N → 1, $NN → 01, $NNN → 001. Начало задаётся в поле «Начать с». В поле «Совпадение» теги — обычный текст.", "The number of letters sets the minimum width: $N → 1, $NN → 01, $NNN → 001. Start at sets the first number. Tags in Match are plain text.");
+    internal static readonly UiString Repository = new("Репозиторий на GitHub", "GitHub repository");
+    internal static readonly UiString Close = new("Закрыть", "Close");
+    internal static readonly UiString EmptyTitle = new("Перетащите файлы или папку сюда", "Drop files or a folder here");
+    internal static readonly UiString EmptyHint = new("или нажмите «Добавить файлы»", "or click Add files");
+    internal static readonly UiString Splitter = new("Ширина панелей. Двойной щелчок — исходная ширина.", "Pane width. Double-click to restore the default width.");
 }

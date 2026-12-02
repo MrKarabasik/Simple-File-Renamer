@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 34 34" role="img" aria-labelledby="title">
+  <title id="title">Simple File Renamer</title>
+  <style>@media (prefers-color-scheme: dark) { .accent { fill: #4679f2; } }</style>
+  <rect class="accent" width="34" height="34" rx="9" fill="#285ad8"/>
+  <g transform="translate(5.5 5.5) scale(0.9583333333)" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 5.5h15a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 17V7A1.5 1.5 0 0 1 4 5.5z M6 13h4 M13.5 8.5h4 M15.5 8.5v7 M13.5 15.5h4"/>
+  </g>
+</svg>

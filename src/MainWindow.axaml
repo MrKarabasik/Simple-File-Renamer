@@ -1,0 +1,92 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:SimpleFileRenamer"
+ x:Class="SimpleFileRenamer.MainWindow" Title="Simple File Renamer" Icon="/Assets/App.png" Width="1160" Height="750" MinWidth="770" MinHeight="500" WindowStartupLocation="CenterScreen">
+ <Window.Resources>
+  <DataTemplate x:Key="Tile">
+   <Border Classes="file" Classes.selected="{Binding Highlighted}" Focusable="True" PointerPressed="RowPressed" DoubleTapped="RowOpened" KeyDown="RowKey" ToolTip.Tip="{Binding Path}" BorderThickness="1" CornerRadius="8" Padding="5">
+    <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="3">
+     <Border Height="{DynamicResource ThumbHeight}" Background="{DynamicResource Subtle}" CornerRadius="5" ClipToBounds="True">
+      <Grid><local:LineIcon Data="{StaticResource Iconfile}" Width="24" Height="24"/><local:PhotoImage FilePath="{Binding Path}" Stretch="UniformToFill"/><Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4" Padding="2,0" CornerRadius="4" Background="{DynamicResource Panel}"><CheckBox IsChecked="{Binding Checked, Mode=TwoWay}" AutomationProperties.Name="{Binding Name}" MinWidth="20" MinHeight="24" VerticalAlignment="Center" /></Border></Grid>
+     </Border>
+     <TextBlock Grid.Row="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontSize="12"/>
+     <TextBlock Grid.Row="2" Text="{Binding TileDetail}" TextTrimming="CharacterEllipsis" Classes="muted" FontSize="11"/>
+    </Grid>
+   </Border>
+  </DataTemplate>
+  <DataTemplate x:Key="TableRow">
+   <Border Classes="file" Classes.selected="{Binding Highlighted}" Focusable="True" PointerPressed="RowPressed" DoubleTapped="RowOpened" KeyDown="RowKey" ToolTip.Tip="{Binding Path}" BorderThickness="0,0,0,1" Padding="8,4">
+    <Grid ColumnDefinitions="27,*,*,0.75*" ColumnSpacing="5" Height="36">
+     <CheckBox IsChecked="{Binding Checked, Mode=TwoWay}" AutomationProperties.Name="{Binding Name}" MinWidth="20" MinHeight="24" VerticalAlignment="Center" />
+     <Grid Grid.Column="1" ColumnDefinitions="38,*" ColumnSpacing="5">
+      <Border ClipToBounds="True" CornerRadius="3" Background="{DynamicResource Subtle}"><Grid><local:LineIcon Data="{StaticResource Iconfile}" Width="16" Height="16"/><local:PhotoImage FilePath="{Binding Path}" Stretch="UniformToFill"/></Grid></Border>
+      <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+     </Grid>
+     <TextBlock Grid.Column="2" Text="{Binding NewName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+     <TextBlock Grid.Column="3" Text="{Binding Status}" Classes="muted" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Status}"/>
+    </Grid>
+   </Border>
+  </DataTemplate>
+ </Window.Resources>
+ <Grid RowDefinitions="Auto,*" DragDrop.AllowDrop="True">
+  <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="18,9">
+   <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto" ColumnSpacing="8">
+    <StackPanel Orientation="Horizontal" Spacing="9" Margin="0,0,8,0">
+     <Border Background="{DynamicResource Brand}" CornerRadius="8" Width="32" Height="32"><local:LineIcon Data="{StaticResource Iconbrand}" Width="22" Height="22" Foreground="White"/></Border>
+     <TextBlock Text="Simple File Renamer" FontWeight="SemiBold" FontSize="16" VerticalAlignment="Center"/>
+    </StackPanel>
+    <Border Grid.Column="1" Width="1" Height="22" Background="{DynamicResource Line}"/>
+    <Button x:Name="LanguageButton" AutomationProperties.AutomationId="LanguageButton" Classes="nav" Grid.Column="2"><StackPanel Orientation="Horizontal" Spacing="6"><local:LineIcon Data="{StaticResource Iconchev}" Width="17" Height="17"/><TextBlock  Text="{DynamicResource Language}" VerticalAlignment="Center"/></StackPanel></Button>
+    <Button x:Name="ThemeButton" AutomationProperties.AutomationId="ThemeButton" Classes="nav" Grid.Column="3"><StackPanel Orientation="Horizontal" Spacing="6"><local:LineIcon Data="{StaticResource Iconchev}" Width="17" Height="17"/><TextBlock  Text="{DynamicResource Theme}" VerticalAlignment="Center"/></StackPanel></Button>
+    <Button x:Name="AboutButton" AutomationProperties.AutomationId="AboutButton" Classes="nav" Grid.Column="5"><StackPanel Orientation="Horizontal" Spacing="6"><local:LineIcon Data="{StaticResource Iconinfo}" Width="17" Height="17"/><TextBlock  Text="{DynamicResource About}" VerticalAlignment="Center"/></StackPanel></Button>
+   </Grid>
+  </Border>
+  <Border Grid.Row="1" Margin="18" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="13" ClipToBounds="True">
+   <Grid x:Name="Workbench" ColumnDefinitions="278,14,*">
+    <ScrollViewer Grid.Column="0" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+     <StackPanel Spacing="10" Margin="18">
+      <TextBlock Classes="heading" Margin="0,0,0,5" Text="{DynamicResource Options}" VerticalAlignment="Center"/>
+      <Button x:Name="FolderButton" AutomationProperties.AutomationId="FolderButton" Classes="source" ><StackPanel Orientation="Horizontal" Spacing="6"><local:LineIcon Data="{StaticResource Iconfolder}" Width="17" Height="17"/><TextBlock  Text="{DynamicResource ChooseFolder}" VerticalAlignment="Center"/></StackPanel></Button>
+      <Button x:Name="AddButton" AutomationProperties.AutomationId="AddButton" Classes="source" ><StackPanel Orientation="Horizontal" Spacing="6"><local:LineIcon Data="{StaticResource Iconfileplus}" Width="17" Height="17"/><TextBlock  Text="{DynamicResource AddFiles}" VerticalAlignment="Center"/></StackPanel></Button>
+      <Border Height="1" Margin="0,4" Background="{DynamicResource Line}"/>
+      <StackPanel Spacing="5"><TextBlock Classes="label" Text="{DynamicResource Match}" VerticalAlignment="Center"/><TextBox x:Name="MatchBox" AutomationProperties.AutomationId="MatchBox" AutomationProperties.Name="{DynamicResource Match}" Watermark="{DynamicResource MatchPlaceholder}"/></StackPanel>
+      <StackPanel Spacing="5"><TextBlock Classes="label" Text="{DynamicResource FileName}" VerticalAlignment="Center"/><TextBox x:Name="PatternBox" AutomationProperties.AutomationId="PatternBox" AutomationProperties.Name="{DynamicResource FileName}" Watermark="{DynamicResource NamePlaceholder}"/></StackPanel>
+      <Button x:Name="CurrentButton" HorizontalAlignment="Left"><StackPanel Orientation="Horizontal" Spacing="6"><local:LineIcon Data="{StaticResource Icontype}" Width="15" Height="15"/><TextBlock  Text="{DynamicResource InsertCurrentName}" VerticalAlignment="Center"/><TextBlock Text="$&amp;$&amp;" Classes="muted"/></StackPanel></Button>
+      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="5"><TextBlock Classes="label" Text="{DynamicResource Numbering}" VerticalAlignment="Center"/><Button x:Name="DownButton" Grid.Column="1" ToolTip.Tip="{DynamicResource NumberDownHint}" AutomationProperties.Name="{DynamicResource NumberDown}"><local:LineIcon Data="{StaticResource Iconnumdown}" Width="17" Height="17"/></Button><Button x:Name="UpButton" Grid.Column="2" ToolTip.Tip="{DynamicResource NumberUpHint}" AutomationProperties.Name="{DynamicResource NumberUp}"><local:LineIcon Data="{StaticResource Iconnumup}" Width="17" Height="17"/></Button></Grid>
+      <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="label" Text="{DynamicResource StartAt}" VerticalAlignment="Center"/><NumericUpDown Grid.Column="1" x:Name="StartBox" AutomationProperties.Name="{DynamicResource StartAt}" Minimum="0" Maximum="2147483647" Increment="1" Value="1" FormatString="0" Width="100"/></Grid>
+      <Border Background="{DynamicResource Subtle}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6" Padding="10">
+       <Grid ColumnDefinitions="16,*" ColumnSpacing="7"><local:LineIcon Data="{StaticResource Iconinfo}" Width="15" Height="15" VerticalAlignment="Top"/><TextBlock Grid.Column="1" Classes="muted" TextWrapping="Wrap" Text="{DynamicResource NameTagHint}"/></Grid>
+      </Border>
+      <CheckBox x:Name="ExtensionBox" Content="{DynamicResource ReplaceExtension}"/>
+     </StackPanel>
+    </ScrollViewer>
+    <GridSplitter x:Name="Divider" Grid.Column="1" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent" AutomationProperties.Name="{DynamicResource Splitter}" ToolTip.Tip="{DynamicResource Splitter}">
+     <GridSplitter.Template><ControlTemplate><Grid><Border Width="1" Background="{DynamicResource Line}"/><Border Width="7" Height="34" CornerRadius="4" Background="{DynamicResource Subtle}" BorderBrush="{DynamicResource Line}" BorderThickness="1"><Border Width="2" Height="12" Background="{DynamicResource Muted}" CornerRadius="1"/></Border></Grid></ControlTemplate></GridSplitter.Template>
+    </GridSplitter>
+    <Grid Grid.Column="2" Margin="12,14,16,14" RowDefinitions="Auto,*,Auto,Auto" RowSpacing="8">
+     <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,4"><TextBlock Classes="heading" Text="{DynamicResource Files}" VerticalAlignment="Center"/><Button x:Name="ViewButton" Grid.Column="1" AutomationProperties.AutomationId="ViewButton"/></Grid>
+     <Border Grid.Row="1" x:Name="FileArea" CornerRadius="8" Background="{DynamicResource Subtle}" BorderBrush="{DynamicResource Line}" BorderThickness="1" ClipToBounds="True">
+      <Grid RowDefinitions="Auto,*">
+       <Border x:Name="TableHeader" Padding="8,2" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" IsVisible="False"><Grid ColumnDefinitions="27,*,*,0.75*" ColumnSpacing="5">
+        <CheckBox x:Name="AllHeader" AutomationProperties.AutomationId="AllHeader" AutomationProperties.Name="{DynamicResource ToggleAllFiles}" ToolTip.Tip="{DynamicResource ToggleAllFiles}" MinWidth="20" MinHeight="26"/>
+        <TextBlock Grid.Column="1" Classes="label" Text="{DynamicResource CurrentName}" VerticalAlignment="Center"/><TextBlock Grid.Column="2" Classes="label" Text="{DynamicResource NewName}" VerticalAlignment="Center"/><TextBlock Grid.Column="3" Classes="label" Text="{DynamicResource Status}" VerticalAlignment="Center"/>
+       </Grid></Border>
+       <ScrollViewer x:Name="FileScroll" Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"><ItemsRepeater x:Name="FileItems"/></ScrollViewer>
+       <StackPanel x:Name="EmptyState" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
+        <Viewbox Height="92" Margin="0,0,0,10"><Canvas Width="145" Height="98">
+         <Border Canvas.Left="28" Canvas.Top="14" Width="62" Height="70" CornerRadius="5" RenderTransform="rotate(-13deg)" Background="{DynamicResource Page}" BorderBrush="{DynamicResource Muted}" BorderThickness="1.4"/>
+         <Border Canvas.Left="50" Canvas.Top="16" Width="65" Height="72" CornerRadius="5" RenderTransform="rotate(8deg)" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Muted}" BorderThickness="1.4"><StackPanel Margin="7" Spacing="6"><local:LineIcon Data="{StaticResource Iconhuge}" Width="45" Height="35" Foreground="{DynamicResource Muted}"/><Border Height="1" Width="36" Background="{DynamicResource Muted}" HorizontalAlignment="Left"/></StackPanel></Border>
+         <Border Canvas.Left="23" Canvas.Top="69" Width="42" Height="20" CornerRadius="3" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Muted}" BorderThickness="1"><local:LineIcon Data="{StaticResource Iconbrand}" Width="28" Height="17"/></Border>
+        </Canvas></Viewbox>
+        <TextBlock HorizontalAlignment="Center" FontWeight="SemiBold" Text="{DynamicResource EmptyTitle}" VerticalAlignment="Center"/><TextBlock HorizontalAlignment="Center" Classes="muted" Text="{DynamicResource EmptyHint}" VerticalAlignment="Center"/>
+       </StackPanel>
+      </Grid>
+     </Border>
+     <WrapPanel Grid.Row="2"><TextBlock x:Name="CountLabel" Classes="muted" AutomationProperties.AutomationId="CountLabel"/><TextBlock x:Name="ResultLabel" Margin="12,0,0,0" Classes="muted"/></WrapPanel>
+     <Grid Grid.Row="3" ColumnDefinitions="*,Auto" ColumnSpacing="6">
+      <WrapPanel VerticalAlignment="Center"><Button x:Name="AllButton" AutomationProperties.AutomationId="AllButton" Classes="tool" ><StackPanel Orientation="Horizontal" Spacing="6"><local:LineIcon Data="{StaticResource Iconcheckall}" Width="17" Height="17"/><TextBlock  Text="{DynamicResource SelectAll}" VerticalAlignment="Center"/></StackPanel></Button><Button x:Name="NoneButton" AutomationProperties.AutomationId="NoneButton" Classes="tool" ><StackPanel Orientation="Horizontal" Spacing="6"><local:LineIcon Data="{StaticResource Iconuncheck}" Width="17" Height="17"/><TextBlock  Text="{DynamicResource ClearSelection}" VerticalAlignment="Center"/></StackPanel></Button><Button x:Name="ClearButton" AutomationProperties.AutomationId="ClearButton" Classes="tool" ><StackPanel Orientation="Horizontal" Spacing="6"><local:LineIcon Data="{StaticResource Icontrash}" Width="17" Height="17"/><TextBlock  Text="{DynamicResource ClearList}" VerticalAlignment="Center"/></StackPanel></Button><Button x:Name="PreviewButton" AutomationProperties.AutomationId="PreviewButton" Classes="tool" ><StackPanel Orientation="Horizontal" Spacing="6"><local:LineIcon Data="{StaticResource Iconeye}" Width="17" Height="17"/><TextBlock  Text="{DynamicResource Preview}" VerticalAlignment="Center"/></StackPanel></Button></WrapPanel>
+      <Button x:Name="RenameButton" AutomationProperties.AutomationId="RenameButton" Classes="primary" Grid.Column="1" VerticalAlignment="Bottom"><StackPanel Orientation="Horizontal" Spacing="6"><local:LineIcon Data="{StaticResource Iconpencil}" Width="17" Height="17"/><TextBlock  Text="{DynamicResource Rename}" VerticalAlignment="Center"/></StackPanel></Button>
+     </Grid>
+    </Grid>
+   </Grid>
+  </Border>
+ </Grid>
+</Window>
