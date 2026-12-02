@@ -5,7 +5,19 @@
    <Border Classes="file" Classes.selected="{Binding Highlighted}" Focusable="True" PointerPressed="RowPressed" DoubleTapped="RowOpened" KeyDown="RowKey" ToolTip.Tip="{Binding Path}" BorderThickness="1" CornerRadius="8" Padding="5">
     <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="3">
      <Border Height="{DynamicResource ThumbHeight}" Background="{DynamicResource Subtle}" CornerRadius="5" ClipToBounds="True">
-      <Grid><local:LineIcon Data="{StaticResource Iconfile}" Width="24" Height="24"/><local:PhotoImage FilePath="{Binding Path}" Stretch="UniformToFill"/><Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4" Padding="2,0" CornerRadius="4" Background="{DynamicResource Panel}"><CheckBox IsChecked="{Binding Checked, Mode=TwoWay}" AutomationProperties.Name="{Binding Name}" MinWidth="20" MinHeight="24" VerticalAlignment="Center" /></Border></Grid>
+      <Grid>
+       <local:LineIcon Data="{StaticResource Iconfile}" Width="24" Height="24"/>
+       <local:PhotoImage FilePath="{Binding Path}" Stretch="UniformToFill"/>
+       <Border Width="26" Height="26" HorizontalAlignment="Left" VerticalAlignment="Top"
+               Margin="4" CornerRadius="5" Background="{DynamicResource Panel}">
+        <CheckBox IsChecked="{Binding Checked, Mode=TwoWay}" AutomationProperties.Name="{Binding Name}"
+                  Width="20" MinHeight="20" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center">
+         <CheckBox.Resources>
+          <x:Double x:Key="CheckBoxMinHeight">20</x:Double>
+         </CheckBox.Resources>
+        </CheckBox>
+       </Border>
+      </Grid>
      </Border>
      <TextBlock Grid.Row="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontSize="12"/>
      <TextBlock Grid.Row="2" Text="{Binding TileDetail}" TextTrimming="CharacterEllipsis" Classes="muted" FontSize="11"/>
@@ -51,6 +63,7 @@
       <Button x:Name="AddButton" AutomationProperties.AutomationId="AddButton" Classes="source" ><StackPanel Orientation="Horizontal" Spacing="6"><local:LineIcon Data="{StaticResource Iconfileplus}" Width="17" Height="17"/><TextBlock  Text="{DynamicResource AddFiles}" VerticalAlignment="Center"/></StackPanel></Button>
       <Border Height="1" Margin="0,4" Background="{DynamicResource Line}"/>
       <StackPanel Spacing="5"><TextBlock Classes="label" Text="{DynamicResource Match}" VerticalAlignment="Center"/><TextBox x:Name="MatchBox" AutomationProperties.AutomationId="MatchBox" AutomationProperties.Name="{DynamicResource Match}" Watermark="{DynamicResource MatchPlaceholder}"/></StackPanel>
+      <CheckBox x:Name="ExtensionBox" Content="{DynamicResource ReplaceExtension}"/>
       <StackPanel Spacing="5"><TextBlock Classes="label" Text="{DynamicResource FileName}" VerticalAlignment="Center"/><TextBox x:Name="PatternBox" AutomationProperties.AutomationId="PatternBox" AutomationProperties.Name="{DynamicResource FileName}" Watermark="{DynamicResource NamePlaceholder}"/></StackPanel>
       <Button x:Name="CurrentButton" HorizontalAlignment="Left"><StackPanel Orientation="Horizontal" Spacing="6"><local:LineIcon Data="{StaticResource Icontype}" Width="15" Height="15"/><TextBlock  Text="{DynamicResource InsertCurrentName}" VerticalAlignment="Center"/><TextBlock Text="$&amp;$&amp;" Classes="muted"/></StackPanel></Button>
       <StackPanel x:Name="NumberButtons" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Left">
@@ -76,7 +89,6 @@
       <Border Background="{DynamicResource Subtle}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6" Padding="10">
        <Grid ColumnDefinitions="16,*" ColumnSpacing="7"><local:LineIcon Data="{StaticResource Iconinfo}" Width="15" Height="15" VerticalAlignment="Top"/><TextBlock Grid.Column="1" Classes="muted" TextWrapping="Wrap" Text="{DynamicResource NameTagHint}"/></Grid>
       </Border>
-      <CheckBox x:Name="ExtensionBox" Content="{DynamicResource ReplaceExtension}"/>
      </StackPanel>
     </ScrollViewer>
     <GridSplitter x:Name="Divider" Grid.Column="1" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent" AutomationProperties.Name="{DynamicResource Splitter}" ToolTip.Tip="{DynamicResource Splitter}">

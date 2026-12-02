@@ -46,27 +46,9 @@ internal static class Dialogs
     }
     internal static Task About(Window owner)
     {
-        var window = WindowFor(owner, UiText.About.Value, 485, 468);
-        var body = Body(window);
-        var version = typeof(App).Assembly.GetName().Version!.ToString(2);
-        body.Children.Add(Text("Simple File Renamer", 20));
-        body.Children.Add(Text(UiText.VersionLabel.Format(version)));
-        body.Children.Add(Text(UiText.Summary.Value));
-        body.Children.Add(new Separator());
-        body.Children.Add(new TextBlock { Text = UiText.TagGuide.Value, FontWeight = FontWeight.SemiBold });
-        foreach (var (tag, help) in new[] { (RenamePlan.NameTag, UiText.TagName), ("$NN", UiText.TagDown), ("$nn", UiText.TagUp) })
-        {
-            var row = new Grid { ColumnDefinitions = new("53,*") };
-            row.Children.Add(new TextBlock { Text = tag, FontWeight = FontWeight.Bold });
-            var description = Text(help.Value);
-            Grid.SetColumn(description,1);
-            row.Children.Add(description);
-            body.Children.Add(row);
-        }
-        body.Children.Add(Text(UiText.Digits.Value));
-        var github = new Button { Content = UiText.Repository.Value };
-        github.Click += async (_, _) => await window.Launcher.LaunchUriAsync(new Uri("https://github.com/MrKarabasik/Simple-File-Renamer"));
-        body.Children.Add(github);
+        var window = new AboutWindow { Icon = owner.Icon };
+        if (owner.Screens.ScreenFromWindow(owner) is { } screen)
+            window.MaxHeight = screen.WorkingArea.Height / screen.Scaling * 0.85;
         return window.ShowDialog(owner);
     }
     internal static async Task Photo(Window owner, string path)

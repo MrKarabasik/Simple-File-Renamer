@@ -37,10 +37,10 @@ sleep .3
 xdotool windowfocus "$window"
 # The first tile is the photo and the second is b.txt. Leave the text file unchecked.
 click 615 152
-click 125 343
+click 125 378
 xdotool type --clearmodifiers 'test-$&$&-'
-click 90 425
-click 185 468
+click 90 460
+click 185 503
 xdotool key ctrl+a
 xdotool type --clearmodifiers '12'
 xdotool key Tab

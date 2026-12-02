@@ -1,0 +1,75 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:SimpleFileRenamer" x:Class="SimpleFileRenamer.AboutWindow"
+        Title="{DynamicResource About}" Width="460" MinWidth="320" MaxHeight="600" SizeToContent="Height"
+        CanResize="False" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        SystemDecorations="None" Background="Transparent" TransparencyLevelHint="Transparent">
+ <Window.Styles>
+  <Style Selector="TextBlock.copy">
+   <Setter Property="FontSize" Value="12"/>
+   <Setter Property="LineHeight" Value="18"/>
+   <Setter Property="TextWrapping" Value="Wrap"/>
+   <Setter Property="Foreground" Value="{DynamicResource Secondary}"/>
+  </Style>
+  <Style Selector="TextBlock.note"><Setter Property="Foreground" Value="{DynamicResource Muted}"/></Style>
+  <Style Selector="Border.token">
+   <Setter Property="HorizontalAlignment" Value="Left"/>
+   <Setter Property="VerticalAlignment" Value="Top"/>
+   <Setter Property="Background" Value="{DynamicResource Subtle}"/>
+   <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+   <Setter Property="BorderThickness" Value="1"/>
+   <Setter Property="CornerRadius" Value="4"/>
+   <Setter Property="Padding" Value="5,1"/>
+  </Style>
+  <Style Selector="Border.token > TextBlock">
+   <Setter Property="FontSize" Value="12"/>
+   <Setter Property="FontFamily" Value="Consolas, DejaVu Sans Mono, monospace"/>
+  </Style>
+ </Window.Styles>
+ <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="14" Padding="22">
+  <Grid RowDefinitions="Auto,*,Auto" RowSpacing="15">
+   <Grid ColumnDefinitions="*,Auto">
+    <Border Background="Transparent" PointerPressed="DragHeader">
+     <TextBlock Text="{DynamicResource About}" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
+    </Border>
+    <Button Grid.Column="1" Classes="nav" Width="28" Height="28" Padding="5" Click="CloseDialog"
+            ToolTip.Tip="{DynamicResource Close}" AutomationProperties.Name="{DynamicResource Close}">
+     <local:LineIcon Data="{StaticResource Iconx}" Width="16" Height="16"/>
+    </Button>
+   </Grid>
+   <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+    <StackPanel Spacing="15">
+     <StackPanel Spacing="3">
+      <TextBlock Text="Simple File Renamer" FontWeight="SemiBold" FontSize="15"/>
+      <TextBlock x:Name="VersionText" Classes="muted"/>
+     </StackPanel>
+     <TextBlock Classes="copy" FontSize="13" Text="{DynamicResource Summary}"/>
+     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1" Padding="0,12">
+      <StackPanel Spacing="9">
+       <TextBlock FontWeight="SemiBold" Text="{DynamicResource TagGuide}"/>
+       <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8">
+        <Border Classes="token"><TextBlock Text="$&amp;$&amp;"/></Border>
+        <TextBlock Grid.Column="1" Classes="copy" Text="{DynamicResource TagName}"/>
+        <Border Grid.Row="1" Classes="token"><TextBlock Text="$NN"/></Border>
+        <TextBlock Grid.Row="1" Grid.Column="1" Classes="copy" Text="{DynamicResource TagDown}"/>
+        <Border Grid.Row="2" Classes="token"><TextBlock Text="$nn"/></Border>
+        <TextBlock Grid.Row="2" Grid.Column="1" Classes="copy" Text="{DynamicResource TagUp}"/>
+       </Grid>
+       <TextBlock Classes="copy note" Text="{DynamicResource Digits}"/>
+       <TextBlock Classes="copy note" Text="{DynamicResource StartAndMatch}"/>
+      </StackPanel>
+     </Border>
+    </StackPanel>
+   </ScrollViewer>
+   <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+    <HyperlinkButton NavigateUri="https://github.com/MrKarabasik/Simple-File-Renamer" Padding="0"
+                     HorizontalAlignment="Left" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource Repository}">
+     <StackPanel Orientation="Horizontal" Spacing="6">
+      <TextBlock Text="{DynamicResource Repository}" TextDecorations="Underline" Foreground="{DynamicResource Ink}"/>
+      <local:LineIcon Data="{StaticResource Iconexternal}" Foreground="{DynamicResource Ink}" Width="14" Height="14"/>
+     </StackPanel>
+    </HyperlinkButton>
+    <Button Grid.Column="1" Click="CloseDialog" Content="{DynamicResource Close}"/>
+   </Grid>
+  </Grid>
+ </Border>
+</Window>

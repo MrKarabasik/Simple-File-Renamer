@@ -4,15 +4,14 @@ Simple File Renamer is an offline desktop app for renaming a batch of files. See
 
 | Download | How to run |
 | --- | --- |
-| [Windows x64 · 2.0 Preview 2](https://github.com/MrKarabasik/Simple-File-Renamer/releases/download/v2.0.0-preview.2/Simple-File-Renamer-2.0.0-preview.2.exe) | Download the EXE and double-click it on Windows 10 or 11. |
-| [Linux x86_64 · 2.0 Preview 2](https://github.com/MrKarabasik/Simple-File-Renamer/releases/download/v2.0.0-preview.2/Simple-File-Renamer-2.0.0-preview.2-x86_64.AppImage) | In the file properties, allow execution as a program and open the AppImage. |
-| [Stable Windows release](https://github.com/MrKarabasik/Simple-File-Renamer/releases/latest) | Download the versioned EXE under **Assets**. |
+| [Windows x64 · 2.0.0](https://github.com/MrKarabasik/Simple-File-Renamer/releases/download/v2.0.0/Simple-File-Renamer-2.0.0.exe) | Download the EXE and double-click it on Windows 10 or 11. |
+| [Linux x86_64 · 2.0.0](https://github.com/MrKarabasik/Simple-File-Renamer/releases/download/v2.0.0/Simple-File-Renamer-2.0.0-x86_64.AppImage) | In the file properties, allow execution as a program and open the AppImage. |
 
-Both preview builds include the .NET runtime. The Linux build targets a glibc-based x86_64 desktop with X11 or XWayland. You can also launch it from a terminal:
+Both builds include the .NET runtime. The Linux build targets a glibc-based x86_64 desktop with X11 or XWayland. You can also launch it from a terminal:
 
 ```sh
-chmod +x Simple-File-Renamer-2.0.0-preview.2-x86_64.AppImage
-./Simple-File-Renamer-2.0.0-preview.2-x86_64.AppImage
+chmod +x Simple-File-Renamer-2.0.0-x86_64.AppImage
+./Simple-File-Renamer-2.0.0-x86_64.AppImage
 ```
 
 If your desktop cannot mount AppImages with FUSE, add `--appimage-extract-and-run` to the launch command.
